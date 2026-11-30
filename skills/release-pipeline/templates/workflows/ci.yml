@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  # ADAPT: the project's own checks (build, lint, test) with the exact flags
+  # docs/preflight.md lists. One job per language or package.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "ADAPT - setup toolchain, lint, test"
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Shell scripts
+        run: |
+          mapfile -t sh < <(git ls-files '*.sh')
+          for f in "${sh[@]}"; do bash -n "$f"; done
+          shellcheck "${sh[@]}"
+      - name: Workflows
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+      - name: Version manifests agree
+        run: scripts/check-version.sh
