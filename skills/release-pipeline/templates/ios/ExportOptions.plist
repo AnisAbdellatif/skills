@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- App Store / TestFlight export. Keys: `xcodebuild -help` (export options). -->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<!-- ADAPT: your team id (not secret). -->
+	<key>teamID</key>
+	<string>XXXXXXXXXX</string>
+	<!-- Keep the build number CI set; the default (YES) lets Xcode change it on upload. -->
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>uploadSymbols</key>
+	<true/>
+	<!-- "upload" makes -exportArchive upload to App Store Connect itself (no altool step). -->
+	<key>destination</key>
+	<string>export</string>
+</dict>
+</plist>

@@ -1,5 +1,8 @@
 # Mobile apps (iOS, Android; native, Flutter, React Native/Expo)
 
+Building, signing and uploading: `references/android-packaging.md`,
+`references/ios-packaging.md`. This file covers versions, channels and rollout.
+
 Stores change the model in three ways: the version formats are restricted, a
 build number is burned once uploaded, and beta → production can (and should)
 promote the same binary instead of rebuilding.
