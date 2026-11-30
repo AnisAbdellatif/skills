@@ -34,6 +34,15 @@
   channels: separate app id, name and data directory, so a beta can't corrupt
   stable data. Channels are simpler; pick one model per app.
 - Versions in feeds carry no `v` prefix.
+- **Mark betas in the name users see, not in what the machinery finds.** Derive
+  it from the version (a pre-release part means beta) in one place per surface:
+  the window title at runtime, and the macOS `CFBundleName`/`CFBundleDisplayName`
+  ("App (Beta)") in the build script. Keep the bundle file name (`App.app`), the
+  bundle identifier, the updater's lookup name, the cask's `app` stanza and the
+  Windows installer `AppId`/`AppName` unchanged: renaming any of them breaks
+  in-place updates, splits settings/data folders, or makes a beta install look
+  like a different app next to the stable one. If a beta must be a separate app,
+  that is the side-by-side model above, a bigger decision.
 
 ## Feed generation (the pattern Ghostty uses, works for any Sparkle app)
 
