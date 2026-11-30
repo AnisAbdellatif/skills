@@ -89,10 +89,21 @@ appimagetool --appimage-extract-and-run AppDir \
   and set `StartupWMClass` to the window's app id, or docks show a second icon
   (LocalSend patches both). Icons in `usr/share/icons/hicolor/<size>/apps/`.
 - Validate with `desktop-file-validate`.
+- Ship AppStream metadata, or appimagetool warns "AppStream upstream metadata is missing".
+  Keep one `<id>.metainfo.xml` (id, name, summary, `metadata_license` CC0-1.0,
+  `project_license`, description, `launchable`, url, `content_rating`). `.deb`:
+  `usr/share/metainfo/<id>.metainfo.xml`. AppImage: `AppDir/usr/share/metainfo/<id>.appdata.xml`
+  (the name appimagetool looks for). appimagetool then runs `appstreamcli validate`, where warnings fail
+  the build: also copy the `.desktop` to `AppDir/usr/share/applications/` (else `desktop-file-not-found`),
+  and a homepage `<url>` is required but a private repo's URL 404s (`url-not-reachable`), so while
+  private pass `--no-appstream` to appimagetool (metadata is still embedded, only validation is skipped);
+  drop the flag once the repo is public. Viewmux: `linux/packaging/*.metainfo.xml`, `scripts/package-linux.sh`.
 
 ## Signing and updates
 
-- No OS-level signing: `SHA256SUMS` plus `actions/attest` (`references/signing.md`).
+- No OS-level signing: `SHA256SUMS` plus `actions/attest` (`references/signing.md`). Attestation fails on a
+  user-owned private repo ("Feature not available"), which fails the publish job; gate the step with
+  `if: ${{ !github.event.repository.private }}`.
   Apt repos sign their `Release` file; Flathub and Snap sign for you.
 - AppImage: zsync updates via the embedded info (AppImageUpdate). Electron and
   Tauri use their own updaters on Linux (`references/electron.md`, `tauri.md`).

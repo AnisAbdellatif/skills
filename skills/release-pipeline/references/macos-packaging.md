@@ -86,4 +86,6 @@ they still work. "Resource busy" from Spotlight/Finder: retry.
   stable cask (`zed@preview`, `firefox@nightly`).
 - `auto_updates true` for Sparkle apps; `livecheck` with `strategy :sparkle`
   (reads the appcast) or `:github_latest`.
+- Minimum macOS: `depends_on macos: :ventura` (a symbol). The string form `">= :ventura"` is deprecated
+  and makes `brew` warn on every install.
 - Version-stamped asset URLs only; a moving "latest" URL breaks the cask's sha256.

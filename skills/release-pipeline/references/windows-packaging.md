@@ -33,9 +33,11 @@ on Windows 11: install, upgrade over an older version, silent install, uninstall
   run: |
     & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q `
       "/DAppVersion=$env:VERSION" "/DAppNumVersion=$env:WIN_VERSION" `
-      /DSourceDir=build\windows\x64\runner\Release /DOutputDir=dist `
+      "/DSourceDir=$PWD\build\windows\x64\runner\Release" "/DOutputDir=$PWD\dist" `
       "/DOutputName=$env:APP-$env:VERSION-windows-x64-setup" packaging\windows\installer.iss
 ```
+
+ISCC resolves `SourceDir`/`OutputDir` against the folder of the `.iss`, not the cwd, so pass them absolute (`$PWD`); relative paths fail with "No files found matching ...\packaging\windows\build\...".
 
 Rules the template encodes:
 - **`AppId` is a GUID generated once and never changed.** It names the uninstall
