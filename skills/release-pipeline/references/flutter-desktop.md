@@ -22,7 +22,7 @@
     mkdir dist
     case "$PLATFORM" in
       linux) tar -czf "dist/$APP-$VERSION-linux-x64.tar.gz" -C build/linux/x64/release/bundle . ;;
-      windows) 7z a "dist/$APP-$VERSION-windows-x64.zip" ./build/windows/x64/runner/Release/* ;;
+      windows) 7z a "dist/$APP-$VERSION-windows-x64.zip" ./build/windows/x64/runner/Release/* ;;  # plus the setup .exe: references/windows-packaging.md
       macos) ditto -c -k --keepParent build/macos/Build/Products/Release/*.app "dist/$APP-$VERSION-macos.zip" ;;
     esac
 ```
@@ -42,7 +42,9 @@
   version, Sparkle's `sparkle:version`). Once auto-update exists, `N` must rise
   on every release across **both** branches. Prefer deriving it from the semver
   (Immich: `3.4.0-rc.0` → `3040000`), see `references/versions.md`; pass it as
-  `--build-number`. Without that, betas and stables collide and users miss updates.
+  `--build-number`. On Windows `+N` becomes the 4th file-version field (max
+  65535), so Windows builds get `--build-number=<slot>` (pre-release number, 99
+  for stable) instead. Without that, betas and stables collide and users miss updates.
 - `publish_to: none` means GitHub Releases is the only destination.
 
 ## CI checks

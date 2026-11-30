@@ -58,6 +58,7 @@ targets, then read only the matching references:
 | Any registry (npm, PyPI, crates.io, hex, pub.dev), multi-package repos | `references/registries.md` |
 | CLI/server binaries, Go modules, GoReleaser/cargo-dist, Homebrew, containers | `references/cli-binaries.md` |
 | Flutter desktop (or any desktop app built per OS) | `references/flutter-desktop.md` |
+| Windows installer (setup `.exe`, MSIX, MSI, portable zip, winget) | `references/windows-packaging.md` |
 | Electron (electron-builder, electron-updater) | `references/electron.md` |
 | Tauri | `references/tauri.md` |
 | iOS/Android (native, Flutter, React Native/Expo), app stores, OTA | `references/mobile.md` |
@@ -159,6 +160,7 @@ each is outward-facing):
 
 - `templates/workflows/ci.yml`, `templates/workflows/release.yml`
 - `templates/scripts/set-version.sh`, `check-version.sh`, `upload-release-assets.sh`
+- `templates/windows/installer.iss`: per-user Inno Setup installer
 - `templates/docs/preflight.md`, `templates/docs/releasing.md`
 - `templates/brief.md`: the prompt that set up a full pipeline in one pass;
   reuse it when delegating the setup to a subagent.

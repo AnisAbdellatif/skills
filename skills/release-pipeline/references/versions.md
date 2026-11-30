@@ -10,7 +10,7 @@ for each destination. Map it in `set-version.sh` / the build step, and have
 |---|---|---|
 | Git tag, npm, crates.io, hex, pub.dev, Go modules | full semver | as is |
 | PyPI (PEP 440) | `a`/`b`/`rc`, no dash | `1.2.0b3` (pip normalizes; compare normalized forms) |
-| Windows version resource (exe file version) | numeric fields | `1.2.0` + build number (Flutter drops the pre-release itself; betas of one `X.Y.Z` differ only by `+N`) |
+| Windows version resource (exe file version, installer `VersionInfoVersion`) | four numeric fields, **each ≤ 65535** | `1.2.0.3` (`X.Y.Z.slot`, stable `X.Y.Z.99`); an encoded build number like `1020003` overflows the 4th field. Flutter drops the pre-release itself and puts `+N` in the 4th field |
 | macOS `CFBundleShortVersionString` (Flutter `--build-name`) | up to three integers | `1.2.0` |
 | Windows MSI (WiX, e.g. Tauri MSI) | numeric only | pre-release must be numeric (`1.2.0-3`) or ship NSIS only |
 | iOS `CFBundleShortVersionString` | digits and dots | `1.2.0`; the beta-ness lives in the build number and track |
@@ -44,6 +44,10 @@ can't be derived again from the tag; avoid them.
 
 Write the number into every manifest that carries one (Flutter `+N`, Gradle
 `versionCode`, Xcode `CURRENT_PROJECT_VERSION`) and check it in `check-version.sh`.
+
+Windows is the exception: version fields are 16-bit, so it gets `X.Y.Z.slot`
+(same ordering, smaller numbers) as its file version and as `sparkle:version`
+in the Windows appcast (`references/windows-packaging.md`).
 
 ## Tag-only projects
 

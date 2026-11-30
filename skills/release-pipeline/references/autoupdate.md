@@ -46,6 +46,9 @@ Per release, in the publish job after the assets are on the release:
    report invalid signatures), append the new item, keep the last N items.
 4. Upload the feed (Pages branch commit, or object storage).
 
+On Windows the enclosure must be an installer (WinSparkle runs it), with the
+`X.Y.Z.slot` version: `references/windows-packaging.md`.
+
 Layout: `<channel>/appcast-<os>-<arch>.xml` (Sparkle's docs recommend separate
 macOS and Windows feeds). Put `SUPublicEDKey` into Info.plist at build time.
 Sparkle 2 also supports `<sparkle:channel>beta</sparkle:channel>` items in a
