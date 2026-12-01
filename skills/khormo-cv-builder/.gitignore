@@ -1,0 +1,16 @@
+# private data: never track
+output/
+**/output/
+/.claude/skills/master-profile/
+*.pdf
+*.docx
+*.zip
+*.plugin
+# local env and OS junk
+.venv/
+__pycache__/
+.DS_Store
+# purchase artifacts, not skill files
+before_your_run.txt
+Thank you.png
+cover.jpg

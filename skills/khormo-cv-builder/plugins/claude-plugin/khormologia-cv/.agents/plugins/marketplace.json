@@ -1,0 +1,20 @@
+{
+  "name": "khormologia",
+  "interface": {
+    "displayName": "Khormologia"
+  },
+  "plugins": [
+    {
+      "name": "khormologia-cv",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
