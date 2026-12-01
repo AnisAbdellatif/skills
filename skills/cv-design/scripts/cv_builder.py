@@ -5,7 +5,7 @@ Generic PDF renderer, styled after the "Simple Rental ATS" A4 template.
 Never edit this file for content changes.
 
 Usage:
-    python3 cv_builder.py <content_file.json>
+    python3 cv_builder.py [--check] <content_file.json>
 
 The content JSON schema is documented at the bottom of this file.
 Output: output/<company>/<Name>_<company>.pdf (always 1 page; the builder
@@ -15,6 +15,8 @@ shrinks the type scale until the content fits).
 import sys
 import json
 import os
+import shutil
+import subprocess
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.units import mm
@@ -220,15 +222,34 @@ def build_cv(content: dict, out_dir: str) -> str:
     return out_path
 
 
+def check_pdf(pdf_path: str) -> None:
+    if shutil.which("pdftotext"):
+        out = subprocess.check_output(["pdftotext", "-layout", pdf_path, "-"], text=True)
+        print(out)
+    else:
+        print("WARNING: pdftotext not found in PATH; skipping text extraction check.")
+    if shutil.which("pdftoppm"):
+        prefix = os.path.splitext(pdf_path)[0] + "_page"
+        subprocess.run(["pdftoppm", "-png", "-r", "80", pdf_path, prefix], check=True)
+        print(f"Rendered PNG check: {prefix}-*.png")
+    else:
+        print("WARNING: pdftoppm not found in PATH; skipping PNG render check.")
+
+
 # ── ENTRYPOINT ────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python3 cv_builder.py <content_file.json>")
+    args = sys.argv[1:]
+    do_check = "--check" in args
+    paths = [a for a in args if a != "--check"]
+    if len(paths) != 1 or paths[0].startswith("-"):
+        print("Usage: python3 cv_builder.py [--check] <content_file.json>")
         sys.exit(1)
-    with open(sys.argv[1], encoding="utf-8") as f:
+    with open(paths[0], encoding="utf-8") as f:
         content = json.load(f)
     # PDF goes next to the content JSON (the user's folder, not the plugin folder)
-    build_cv(content, os.path.dirname(os.path.abspath(sys.argv[1])))
+    out_path = build_cv(content, os.path.dirname(os.path.abspath(paths[0])))
+    if do_check:
+        check_pdf(out_path)
 
 
 # ── CONTENT JSON SCHEMA ───────────────────────────────────────────────────────
