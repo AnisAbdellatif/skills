@@ -1,11 +1,12 @@
 ---
 name: avdslim
-description: Slim and speed up Android emulators (AVDs) with the avdslim CLI (kdbhalala/avdslim, macOS/Linux/Windows). Use when an Android emulator or qemu-system eats GBs of RAM or CPU, boots slowly, or the user wants instant boots (golden snapshot), a low-RAM AVD, a CI-friendly headless emulator, to launch emulators from Android Studio/VS Code/Flutter slimmed, to re-enable a disabled feature or app (Maps, Bluetooth, audio, camera), to undo slimming, or to fix an AVD stuck on a black screen. Trigger words - avdslim, AVD, Android emulator RAM, emulator slow boot, qemu-system-aarch64 memory, lavapipe, lowram, golden snapshot, ps16k.
+description: Slim and speed up Android emulators (AVD) with avdslim. Use when an emulator eats RAM/CPU, boots slowly, won't boot, or shows a black screen; for instant golden-snapshot boots, low-RAM/headless AVDs, Studio/Flutter launches, or re-enabling disabled features. Triggers: avdslim, AVD, Android emulator RAM, emulator slow, emulator won't boot, qemu-system, lavapipe, lowram, golden snapshot, ps16k.
 ---
 # avdslim
 Zero-dependency Go CLI that cuts emulator host RAM (~8.5 GB to ~2.5 GB on Apple silicon) and idle CPU. It passes `-lowram` and `-gpu host`, tunes the AVD `config.ini`, disables ~45 bloat packages in the guest, and can bake a golden snapshot for ~1.5 s boots. Everything it changes in the guest is reversible with `avdslim off`.
 
 ## Workflow
+0. **Discover devices**: run `adb devices` first to list ready devices. Prefer a running emulator (`emulator-*`) over a physical phone unless asked; boot an AVD (`avdslim start`) only if none is ready.
 1. **Check the tool**: `avdslim version`. If missing, tell the user and offer `brew tap kdbhalala/avdslim https://github.com/kdbhalala/avdslim.git && brew install avdslim` (or `go install github.com/kdbhalala/avdslim/cmd/avdslim@latest`, or the one-line `install.sh`, which the user should run). Do not install silently.
 2. **Diagnose first**: `avdslim doctor` is read-only (toolchain, AVDs, snapshots, 16K page overhead, software-GPU fallback, shim state, defaults file). `avdslim list` shows running emulators and saved AVDs.
 3. **Pick the path** from the table below, run it, then verify with `avdslim measure` or `avdslim bench`.
@@ -57,6 +58,8 @@ Firebase Cloud Messaging, Firebase Auth / Google Sign-In (`gms` core), Android S
 - Root causes of a bloated emulator: `hw.gpu.mode=auto` falling back to lavapipe (~4 GB of software-render buffers), 16K images, bloat daemons, stale snapshots.
 
 ## Gotchas
+- **Shutdown**: stop emulators with `avdslim stop` or `adb -s <serial> emu kill`. Never `kill -9` / `pkill -9` qemu: a hard kill leaves userdata dirty, so cold boots hang and `boot_completed` never flips (or show a black screen). Recover by booting once with `-wipe-data`; for a black screen caused by slimming, run `avdslim repair [serial]` (needs `adb root`).
+- **SDK root & tool servers**: exporting `ANDROID_HOME` in your shell does not reach an already-running tool server; check which SDK root `avdslim` sees with `avdslim doctor`.
 - After an emulator update in Android Studio, the SDK Manager replaces the shim: re-run `install-shim` (`doctor` and `watch` warn). An update can also invalidate the golden snapshot: re-run `bake`.
 - After upgrading avdslim, re-run `install-shim` so Studio launches pick up host-feature markers.
 - Host features (`audio camera dpad bootanim`) live in `config.ini`: they need a cold boot (`avdslim restart <avd>`) and a re-`bake` if a snapshot exists.
