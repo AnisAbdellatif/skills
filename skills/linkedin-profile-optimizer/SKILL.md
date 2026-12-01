@@ -1,9 +1,11 @@
 ---
 name: linkedin-profile-optimizer
-description: Optimize LinkedIn profile for searchability, recruiter visibility, and engagement
+description: Optimize a LinkedIn profile for searchability, recruiter visibility, and resume alignment. Use when the user asks to improve their LinkedIn headline, About section, experience, or recruiter keywords.
 ---
 
 # LinkedIn Profile Optimizer
+
+> Adapted from `paramchoudhary/resumeskills`. Ground all career facts in `master-profile.md`.
 
 ## When to Use This Skill
 

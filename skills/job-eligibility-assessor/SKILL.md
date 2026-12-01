@@ -1,6 +1,6 @@
 ---
 name: job-eligibility-assessor
-description: Assess whether the candidate is eligible for a job before building a CV. Run this before any CV generation. Reads the job description, scores it against the master profile, and either greenlit the application or advises against it.
+description: Assess whether the candidate is eligible for a job before building a CV. Use when a job description is shared or the user asks if they fit; scores against master-profile.md and either greenlights the application or advises against it.
 ---
 
 # Job Eligibility Assessor

@@ -1,9 +1,11 @@
 ---
 name: cover-letter-generator
-description: Create personalized, compelling cover letters from resume and job description
+description: Create personalized cover letters from master-profile.md and a job description. Use when the user asks for a cover letter, motivation letter, or application letter for a role.
 ---
 
 # Cover Letter Generator
+
+> Adapted from `paramchoudhary/resumeskills`. Ground all facts in `master-profile.md` and `output/{company}/job_{company}.md`.
 
 ## When to Use This Skill
 

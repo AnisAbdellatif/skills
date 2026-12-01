@@ -1,11 +1,11 @@
 ---
 name: apply
-description: Main entry point of Khormologia CV. Use when the user shares a job posting (URL, file, or pasted text) and wants to know if they fit and/or get a tailored one-page CV PDF, or says "assess this job", "make my CV for this offer", "apply to this job". Also use on first use to set up the user's master profile.
+description: Main entry point of Khormologia CV. Use when the user shares a job posting to assess fit, tailor a one-page CV PDF, or set up their master profile.
 ---
 
 # Apply to a Job
 
-Tailors a one-page CV to a job offer, using the user's master profile as the single source of truth. Never invent anything outside it.
+Orchestrates the end-to-end job application pipeline using `master-profile.md` as the single source of truth. Never invent anything outside it.
 
 ## Files (all in the user's CV folder = the current working folder)
 
@@ -13,28 +13,39 @@ Tailors a one-page CV to a job offer, using the user's master profile as the sin
 |---|---|
 | `master-profile.md` | All career content. Built by `master-profile-builder` |
 | `output/{company}/job_{company}.md` | The job posting converted to Markdown |
-| `output/{company}/content_{company}.json` | Tailored CV content |
-| `output/{company}/{First}_{Last}_{company}.pdf` | The final CV |
+| `output/{company}/content_{company}.json` | Tailored CV content (`resume-tailor`) |
+| `output/{company}/{First}_{Last}_{company}.pdf` | The final CV (`cv-design`) |
 
 Never write user files inside the plugin directory: plugin updates erase it.
 
-## Step 0: Profile check
+## Helper Skills
 
-If `master-profile.md` is missing or contains `SAMPLE DATA`, tell the user in one line that you'll build their profile first, then run `master-profile-builder`. No eligibility check, CV, or cover letter can be done without a real profile.
+`master-profile-builder`, `web-to-markdown`, `job-eligibility-assessor`, `resume-tailor`, `resume-bullet-writer`, `resume-ats-optimizer`, `cv-design`, `cover-letter-generator`, `linkedin-profile-optimizer`.
 
-## Step 1: Read the job
+## Pipeline & Hand-off Contract
 
-Convert any URL or `.html` file with `web-to-markdown` (never read raw HTML). Pasted text: save it to `output/{company}/job_{company}.md` as is.
+### Step 0: Profile check
+If `master-profile.md` is missing or contains `SAMPLE DATA`, tell the user in one line that you'll build their profile first, then run `master-profile-builder`. No eligibility check, CV, or cover letter can run without a real profile.
 
-## Step 2: Eligibility
+### Step 1: Read the job
+Convert any URL or `.html` file with `web-to-markdown` (never read raw HTML) and save to `output/{company}/job_{company}.md`. For pasted text, save it to `output/{company}/job_{company}.md` as is.
 
-Run `job-eligibility-assessor`. Touch no CV file until it returns GREENLIT, or BORDERLINE and the user confirms.
+### Step 2: Eligibility (`job-eligibility-assessor`)
+Run `job-eligibility-assessor` against `master-profile.md` and `output/{company}/job_{company}.md`:
+- **GREENLIT:** proceed to Step 3.
+- **BORDERLINE:** present the gaps and wait for user confirmation before continuing.
+- **NOT ADVISED:** stop immediately and do not create any CV files; ask the user whether they want to override and proceed anyway.
 
-## Step 3: Build the CV
+### Step 3: Tailor (`resume-tailor`)
+Run `resume-tailor` (applying `resume-bullet-writer` rules for verb-led, metric-backed bullets) to write `output/{company}/content_{company}.json` in the exact `cv-design` schema.
 
-1. Read `master-profile.md` and the `cv-design` skill.
-2. Write `output/{company}/content_{company}.json`.
-3. Run the builder as described in `cv-design`. Check it prints `1 page` with scale ≥ 0.86; if not, trim and rerun.
-4. Give the user the PDF path. Offer a cover letter (`cover-letter-generator`).
+### Step 4: ATS check (`resume-ats-optimizer`)
+Run `resume-ats-optimizer` on `output/{company}/content_{company}.json` vs `output/{company}/job_{company}.md` (report only). If critical keywords present in `master-profile.md` were missed, have `resume-tailor` update `content_{company}.json` before rendering.
+
+### Step 5: Build CV (`cv-design`)
+Run `cv_builder.py` per `cv-design` on `output/{company}/content_{company}.json`. Verify it prints `1 page` with scale ≥ 0.86; if not, trim weakest bullets via `resume-tailor` and rerun. Give the user the PDF path.
+
+### Step 6: Cover letter (`cover-letter-generator`)
+Offer to generate a cover letter with `cover-letter-generator`, reading `master-profile.md` and `output/{company}/job_{company}.md` (never inventing facts outside `master-profile.md`).
 
 Handle any technical step (installing Python packages, creating folders) yourself. The user should never need a terminal.
