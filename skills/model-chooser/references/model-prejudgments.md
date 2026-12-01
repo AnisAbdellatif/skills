@@ -29,7 +29,7 @@ Used in multi-provider platforms (e.g. T3 Code, LangChain, custom gateways).
 | Model Identifier | Prejudged Tier | Primary Strengths | Reasoning Profile | Typical Subagent Role |
 |---|---|---|---|---|
 | `gpt-4o-mini` | **Tier 1 (Economy)** | High speed, very low cost, structured output compliance. | Standard autoregressive. | Data transformation, log filtering, simple syntax fixes. |
-| `gpt-4o` | **Tier 2 (Balanced)** | Broad multi-domain knowledge, strong coding, multimodal. | Standard autoregressive. | General software engineering, feature builds, standard debugging. |
+| `gpt-4o`, `o4-mini` *(low effort)* | **Tier 2 (Balanced)** | Broad multi-domain knowledge, strong coding, multimodal. | Standard autoregressive. | General software engineering, feature builds, standard debugging. |
 | `o3-mini`, `o1-mini` | **Tier 3 (Reasoning)** | High performance on algorithmic, mathematical, and logical code puzzles. | Native test-time reasoning (`low`, `medium`, `high`). | Algorithm optimization, complex query generation, constraint satisfaction. |
 | `o1`, `o1-pro` | **Tier 4 (Premium)** | Deep deliberation, thorough step-by-step verification, self-correction. | Extended native reasoning. | High-stakes security analysis, mission-critical architectural validation. |
 
