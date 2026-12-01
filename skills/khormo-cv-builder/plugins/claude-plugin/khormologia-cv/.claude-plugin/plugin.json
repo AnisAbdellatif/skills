@@ -1,9 +1,0 @@
-{
-  "name": "khormologia-cv",
-  "version": "1.0.0",
-  "description": "Turn a job link into a tailored, one-page, ATS-friendly CV PDF. Checks your fit first, works only from your own career data, never invents experience.",
-  "author": {
-    "name": "Khormologia"
-  },
-  "keywords": ["cv", "resume", "job-application", "ats", "cover-letter"]
-}

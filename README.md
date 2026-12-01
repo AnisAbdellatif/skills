@@ -8,6 +8,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 | `model-chooser` | selects the most appropriate AI model and reasoning effort for subagent tasks |
 | `avdslim` | slim and speed up Android emulators with the [avdslim](https://github.com/kdbhalala/avdslim) CLI: low RAM/CPU launches, golden-snapshot instant boots, Android Studio shim, enable/disable features, repair |
 | `site-api-client` | keep a private website API working inside an app: rotating GraphQL doc_ids, token refresh, REST/GraphQL fallbacks, cursor paging, defensive normalizers (pairs with `derive-client` for recording) |
+| `apply` + 13 CV skills | job link to tailored one-page ATS CV PDF (Khormologia CV). Entry point `apply`; helpers `cv-design`, `master-profile-builder`, `job-eligibility-assessor`, `resume-tailor`, `resume-bullet-writer`, `resume-quantifier`, `resume-section-builder`, `resume-formatter`, `resume-ats-optimizer`, `cover-letter-generator`, `linkedin-profile-optimizer`, `web-to-markdown`. Install all together |
 | `release-pipeline` | tag-driven beta/stable release pipelines: dev/main model, plan job, dry runs, preflight + failure log, registry pre-releases, signing, auto-update channels |
 
 ## Install
@@ -19,8 +20,11 @@ npx skills add AnisAbdellatif/skills --skill release-pipeline -g -y
 npx skills add AnisAbdellatif/skills --skill avdslim -g -y
 npx skills add AnisAbdellatif/skills --skill site-api-client -g -y
 ```
+CV skills (all 13 together, they call each other): `npx skills add AnisAbdellatif/skills --skill apply --skill cv-design --skill master-profile-builder --skill job-eligibility-assessor --skill resume-tailor --skill resume-bullet-writer --skill resume-quantifier --skill resume-section-builder --skill resume-formatter --skill resume-ats-optimizer --skill cover-letter-generator --skill linkedin-profile-optimizer --skill web-to-markdown -g -y`.
 Or symlink: `ln -s "$PWD/skills/typst" ~/.claude/skills/typst`.
 
 Binaries needed to compile/render: `brew install typst d2`. The `avdslim` skill needs the CLI: `brew tap kdbhalala/avdslim https://github.com/kdbhalala/avdslim.git && brew install avdslim`.
+
+The CV skills need `pip install reportlab pillow markdownify beautifulsoup4`; user data (`master-profile.md`, `output/`) lives in the user's own CV folder, never in this repo.
 
 `tools/` holds maintainer scripts (not part of the skills).

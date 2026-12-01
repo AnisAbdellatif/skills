@@ -1,2 +1,0 @@
-reportlab>=4.0
-markdownify>=0.13
