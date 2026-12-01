@@ -2,6 +2,18 @@
 
 ## Verification loop for agents
 
+### Claim-to-check matrix
+
+| Claim to verify | Cheapest check (Typst 0.15.1) |
+| --- | --- |
+| Compiles without errors/warnings | `typst compile main.typ 2>&1` |
+| Text, headings, links, structure | `typst compile main.typ - -f html --features html 2>/dev/null` |
+| Layout, overflow, fonts, page breaks | `typst compile main.typ 'p-{0p}.png' --ppi 80` (add `--pages 1` for a single page) |
+| Element counts (`heading`, `figure`, …) | `typst eval --in main.typ 'query(heading).len()'` |
+| Headings + page numbers / metadata | `typst eval --in main.typ 'query(heading).map(h => (level: h.level, page: h.location().page()))'` |
+| Total pages (`context` value) | Export `#context [#metadata(counter(page).final().first()) <pages>]`, then `typst eval --in main.typ 'query(<pages>).first().value'` |
+| Pure language/stdlib expression | `typst eval 'repr((1, 2).sorted())'` |
+
 1. `typst compile main.typ 2>&1` — errors stop the build (exit 1); warnings don't. Read the first error first; later ones are often consequences.
 2. Look at the output:
    - Visual: `typst compile main.typ 'p-{0p}.png' --ppi 80` then open/view the images (check overflow, clipped tables, wrong fonts, blank pages).

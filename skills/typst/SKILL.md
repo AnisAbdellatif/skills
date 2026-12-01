@@ -12,33 +12,11 @@ Typst is a markup-based typesetting system with a built-in scripting language. O
 ## Workflow
 
 1. **Clarify the output**: PDF (default), HTML, PNG/SVG, accessible PDF (PDF/UA), archival PDF (PDF/A)? Page size, language, fonts, citation style, template/journal?
-2. **Start from a skeleton** (below) or from `examples/`. For a journal/thesis/CV/slide deck, search a package first: `python3 scripts/search-packages.py "ieee paper"` (see `references/packages-and-ecosystem.md`).
+2. **Start from a skeleton**: copy [`examples/skeleton.typ`](examples/skeleton.typ) (sets `document(title:)`, `text(lang:)`, `par(justify: true)`, `#title()`) or another file in `examples/`. For a journal/thesis/CV/slide deck, search a package first: `python3 scripts/search-packages.py "ieee paper"` (see `references/packages-and-ecosystem.md`).
 3. **Write the file**: put `set`/`show` rules and imports at the top, content below. Split large projects with `#include` and `#import`.
-4. **Compile and check**: `typst compile main.typ` — read the diagnostics (they have line:col and hints). Verify visually via PNG (`typst compile main.typ 'p-{p}.png'`), or textually via `typst compile main.typ - -f html --features html` / `pdftotext`. Details in `references/pitfalls-and-debugging.md`.
+4. **Compile and check**: `typst compile main.typ` — read the diagnostics (they have line:col and hints). Pick the cheapest check (HTML for text/structure, PNG for layout, `typst eval --in` for counts/metadata) in [`references/pitfalls-and-debugging.md#claim-to-check-matrix`](references/pitfalls-and-debugging.md#claim-to-check-matrix).
 5. **Format** (if available): `typstyle -i file.typ`. Only when the diff is limited to your own edits.
 6. Report which files were created/changed and how to rebuild.
-
-## Minimal skeleton
-
-```typ
-#set document(title: "My Document", author: "Name")
-#set page(paper: "a4", margin: 2.5cm, numbering: "1")
-#set text(font: "New Computer Modern", size: 11pt, lang: "en")
-#set par(justify: true, leading: 0.65em)
-#set heading(numbering: "1.1")
-
-#title()
-
-= Introduction <intro>
-Typst supports *bold*, _italic_, `raw`, math $E = m c^2$ and references like @intro.
-
-== A subsection
-#lorem(30)
-
-$ integral_0^1 x^2 dif x = 1/3 $
-```
-
-Always-safe defaults: `#set text(lang: "...")` (hyphenation, quotes, supplements, a11y), `#set document(title: ...)` + `#title()` for the visible title, `#set par(justify: true)` for body text.
 
 ## Syntax in 60 seconds
 
@@ -59,24 +37,29 @@ Always-safe defaults: `#set text(lang: "...")` (hyphenation, quotes, supplements
 - Paths: forward slashes only (0.15). `"/x.typ"` is project-root-relative (default root: directory of the main file; change with `--root`), `"x.typ"` is relative to the current file.
 - Method syntax everywhere: `"abc".len()`, `(1,2,3).map(x => x*2)`, `rgb("#f00").lighten(30%)`.
 
-## Where to look
+## Router: read X when Y
 
-| Need | Read |
+Overlap guide (pick one first):
+- **`syntax-and-scripting.md`**: language grammar, values/methods, closures, modules, basic `context`.
+- **`styling-and-layout.md`**: `set`/`show` rules, page/text/paragraph/block/grid/placement styling.
+- **`document-model.md`**: semantic elements (headings, figures, tables, citations, outlines, footnotes).
+
+| Read | When |
 | --- | --- |
-| Syntax, types, operators, string/array/dict methods, modules, closures, `context` basics | `references/syntax-and-scripting.md` |
-| `set`/`show` rules, selectors, page setup, text, paragraphs, blocks, grids, columns, alignment, spacing, placement, transforms | `references/styling-and-layout.md` |
-| Headings, lists, figures, tables, references, footnotes, outlines, quotes, bibliography/citations/CSL, numbering, links, metadata | `references/document-model.md` |
-| Equations, math syntax, symbols, matrices, alignment, fonts, numbering | `references/math.md` |
-| Shapes, curves, images, colors, gradients, tilings, strokes, spot colors | `references/visuals.md` |
-| Counters, state, `query`, `locate`, `metadata`, `within`, layout convergence, running headers, `measure`/`layout` | `references/introspection.md` |
-| CSV/JSON/YAML/TOML/XML/CBOR, `read`, `bytes`, `sys.inputs`, `eval`, WASM plugins, data-driven docs | `references/data-and-io.md` |
-| CLI flags, fonts, PDF/A/UA, accessibility, HTML, bundle, PNG/SVG, `typst eval`, CI/reproducible builds | `references/export-and-cli.md` |
-| Slide decks (Touying/Polylux, animations, handouts, speaker notes, pdfpc) | `references/slides.md` |
-| Templates, `typst.toml`, publishing packages, Universe package picks (cetz, fletcher, touying, codly, ...), editor tooling | `references/templates-and-packages.md`, `references/packages-and-ecosystem.md` |
-| LaTeX → Typst translation, Markdown/pandoc conversion, upgrading from 0.11–0.14 | `references/migration.md` |
-| Errors, warnings, probes, visual verification, performance, common gotchas | `references/pitfalls-and-debugging.md` |
-| Exact parameters/defaults of every element (verified against 0.15.1 source) | `references/api-signatures.md` |
-| Ready-to-compile starters | `examples/*.typ` |
+| `references/syntax-and-scripting.md` | Writing markup/code syntax, types, methods, loops, closures, `#import`/`#include` |
+| `references/styling-and-layout.md` | Configuring `set`/`show` rules, selectors, page geometry, fonts, grids, spacing |
+| `references/document-model.md` | Structuring headings, outlines, figures, tables, refs, footnotes, bibliographies |
+| `references/math.md` | Authoring equations, matrices, symbols, alignment, math fonts/numbering |
+| `references/visuals.md` | Drawing shapes, `curve()`, `tiling()`, images, colors, gradients, strokes |
+| `references/introspection.md` | Using `counter`, `state`, `query`, `locate`, `metadata`, `within`, `measure`/`layout` |
+| `references/data-and-io.md` | Loading CSV/JSON/YAML/TOML/XML/CBOR, `bytes`, `sys.inputs`, `eval`, WASM plugins |
+| `references/export-and-cli.md` | Using CLI flags, `typst eval`, fonts, PDF/A, PDF/UA, HTML, bundle, PNG/SVG |
+| `references/slides.md` | Building slide decks (Touying/Polylux, animations, handouts, speaker notes) |
+| `references/templates-and-packages.md` | Writing reusable templates, `typst.toml`, or publishing a package |
+| `references/packages-and-ecosystem.md` | Picking Universe packages (`cetz`, `fletcher`, `touying`, `codly`) or editor tools |
+| `references/migration.md` | Converting LaTeX/Markdown/Word or upgrading Typst 0.11–0.14 code to 0.15 |
+| `references/pitfalls-and-debugging.md` | Diagnosing errors/warnings, picking a verification check, profiling `--timings` |
+| `references/api-signatures.md` | Checking exact 0.15.1 element parameters and default values |
 
 ## Top pitfalls (read before writing)
 
