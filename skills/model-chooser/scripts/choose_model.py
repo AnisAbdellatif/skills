@@ -237,6 +237,7 @@ def choose_model_from_available(
     user_model: Optional[str] = None,
     is_escalation: bool = False,
     is_reviewer: bool = False,
+    context_handoff: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Selects the optimal model EXCLUSIVELY from the available models at this instance.
@@ -283,6 +284,12 @@ def choose_model_from_available(
         evaluated_models.append(entry)
         tier_map[tier].append(entry)
 
+    handoff = context_handoff or (
+        "Diff and acceptance criteria (omit implementer conclusion)"
+        if is_reviewer
+        else "Target files, constraints, and acceptance check"
+    )
+
     # Step 0 / Step 4: Unconditional Explicit Model Override (from CLI flag OR prompt text)
     explicit_request = user_model or detect_explicit_model_in_prompt(task, unique_available)
     if explicit_request:
@@ -317,6 +324,7 @@ def choose_model_from_available(
                 "selected_model": matched_model,
                 "reasoning_effort": effort.capitalize() if effort != "none" else "Not supported / Default",
                 "fallback": fb,
+                "context_handoff": handoff,
                 "rationale": rationale,
                 "tier": tier,
             }
@@ -380,6 +388,7 @@ def choose_model_from_available(
         "selected_model": selected_model,
         "reasoning_effort": effort_display,
         "fallback": fallback_model,
+        "context_handoff": handoff,
         "rationale": full_rationale,
         "tier": selected_entry["tier"],
     }
@@ -395,6 +404,7 @@ def format_output_contract(decision: Dict[str, Any]) -> str:
         f"Selected model: {decision['selected_model']}\n"
         f"Reasoning effort: {decision['reasoning_effort']}\n"
         f"Fallback: {decision['fallback']}\n"
+        f"Context handoff: {decision['context_handoff']}\n"
         f"Rationale: {decision['rationale']}"
     )
 
@@ -414,6 +424,7 @@ def main():
     parser.add_argument("--user-model", "-m", help="User specified model preference")
     parser.add_argument("--escalate", action="store_true", help="Escalate by one tier")
     parser.add_argument("--reviewer", action="store_true", help="Select model for a reviewer subagent")
+    parser.add_argument("--context-handoff", help="Files/diff, constraints, and acceptance check passed to the subagent")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
 
     args = parser.parse_args()
@@ -435,6 +446,7 @@ def main():
         user_model=args.user_model,
         is_escalation=args.escalate,
         is_reviewer=args.reviewer,
+        context_handoff=args.context_handoff,
     )
 
     if args.json:

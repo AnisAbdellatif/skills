@@ -13,13 +13,13 @@ The objective is not to always choose the strongest model. It is to choose the l
 
 ## Core principles
 
-1. **Explicit prompt instruction overrides everything.** If the prompt explicitly tells you to use a specific model, use that model no matter what the "best" or most optimal model for the task would otherwise be (provided it is available at that instance).
+1. **Explicit prompt instruction overrides everything.** See Step 0.
 2. **Instance-bounded selection.** Choose exclusively from models confirmed available at that specific runtime instance. Never select from an abstract or hardcoded list if the model is not present in the current environment.
 3. **Public model prejudgment.** Apply deep, pre-calibrated evaluation knowledge of publicly available models (benchmarks, reasoning architectures, token costs, latency, tool proficiency) to classify whatever models are available at the instance.
 4. **Task requirements determine model selection.** When no model is explicitly mandated by the prompt, the nature of the work dictates the model tier, not habit or convenience.
 5. **Capability takes priority over cost.** Never sacrifice correctness or reliability on demanding tasks to save tokens.
-6. **Never spend premium-model resources on trivial work** (unless explicitly instructed by the prompt). High-tier models must not be wasted on mechanical transformations or simple lookups.
-7. **Never compromise critical work merely to save tokens** (unless a specific model is explicitly mandated by the prompt). Mission-critical analysis and security reviews require the highest competence available.
+6. **Never spend premium-model resources on trivial work** (unless Step 0 applies). High-tier models must not be wasted on mechanical transformations or simple lookups.
+7. **Never compromise critical work merely to save tokens** (unless Step 0 applies). Mission-critical analysis and security reviews require the highest competence available.
 8. **Escalate when task complexity or observed performance requires it.** Upgrade tiers or reasoning effort dynamically when a subagent struggles or fails validation.
 9. **Treat model selection and reasoning effort as separate decisions.** Increasing thinking/reasoning effort on a lower tier is often superior to switching tiers without reasoning.
 
@@ -31,16 +31,16 @@ Before spawning, delegating to, or configuring a subagent, complete these steps:
 
 ### 0. Check for explicit model instruction in the prompt (Immediate Override)
 
-Check if the user or orchestrator prompt explicitly tells you to use a specific model (e.g., *"use Opus"*, *"spawn a Haiku subagent"*, *"run this with gpt-4o"*):
+Check if the user or orchestrator prompt explicitly tells you to use a specific model (e.g., by exact model ID or family alias):
 
-- **If YES:** You **must** select that requested model **no matter what the best or most optimal model for the task would otherwise be**. Do not second-guess the prompt to save tokens on a trivial task, and do not upgrade it on a complex task. Verify that the requested model (or its alias) is available at this instance, and proceed directly to the Output Contract.
+- **If YES:** You **must** select that requested model **no matter what the best or most optimal model for the task would otherwise be**. This unconditionally overrides tier optimization, cost-saving rules, and task-complexity heuristics—do not second-guess the prompt to save tokens on a trivial task, and do not upgrade it on a complex task. Match the requested model ID or alias against the instance's available models and proceed directly to the Output Contract. Only if the requested model does not exist at all in the current instance, inform the user and select the closest available substitute.
 - **If NO:** Proceed to Step 1 to determine the optimal model.
 
 ### 1. Discover available models at this instance
 
 Never guess or assume a model exists. Identify the exact candidate models available in the current environment:
 
-- **Claude Code CLI / Subagent Tool:** Check the `Agent` tool parameter schema (e.g. `model: ["sonnet", "opus", "haiku", "fable"]`), system prompt announcements, or session model information.
+- **Claude Code CLI / Subagent Tool:** Check the `Agent` tool parameter schema (its `model` enum), system prompt announcements, or session model information.
 - **Local Runtime / Cache:** Check available models in `~/.claude/cache/model-catalog/*.json` or `~/.claude/cache/gateway-models.json` if accessible.
 - **T3 Code / Orchestration Tools:** Call `orchestrator_capabilities` or inspect provider target options.
 - **Explicit Context / Parameters:** Check models supplied by the user, orchestrator prompt, or configuration flags.
@@ -75,13 +75,13 @@ Map the task to one of five baseline complexity categories and target tiers:
 
 ### 4. Evaluate available models using prejudgments
 
-Filter the **discovered available models** into tiers using pre-calibrated model intelligence (see `references/model-prejudgments.md` for full public catalog):
+Filter the **discovered available models** into tiers using pre-calibrated model intelligence (see `references/model-prejudgments.md` for full public catalog and `references/model-tiers.md` for tier latency/cost profiles):
 
-- **Tier 1 Candidates (Economy):** Models optimized for fast, lightweight processing (e.g. models with identifiers containing `haiku`, `flash-lite`, `mini`, `7b`, `8b`).
-- **Tier 2 Candidates (Balanced):** Default frontier workhorses (e.g. models containing `sonnet`, `gpt-4o`, `flash`, `32b`, `70b`).
-- **Tier 3 Candidates (Advanced / Reasoning):** Models with extended thinking or specialized multi-step reasoning (e.g. `sonnet` with high reasoning effort, `opus`, `o3-mini`, `pro`, `r1`).
-- **Tier 4 Candidates (Premium / Maximum):** Flagship reasoning models (e.g. `opus` with max reasoning effort, `fable`, `o1`, `argon`).
-- **Unknown Models:** If an available model is not in the public prejudgment database, infer its tier from suffix heuristics (`-lite` ➔ Tier 1, `-pro` ➔ Tier 3) or mark its capabilities as unknown rather than making blind assumptions.
+- **Tier 1 Candidates (Economy):** Fast, low-cost models optimized for extraction, search, and formatting.
+- **Tier 2 Candidates (Balanced):** Default workhorses for standard coding, tests, and routine reviews.
+- **Tier 3 Candidates (Advanced / Reasoning):** Models with extended thinking or specialized multi-step reasoning (including Tier 2 workhorses with `effort: high`).
+- **Tier 4 Candidates (Premium / Maximum):** Flagship reasoning models for critical audits, architecture, and deadlocks.
+- **Unknown Models:** Infer tier from naming heuristics in `references/model-prejudgments.md`, or calibrate to Tier 2 baseline rather than making blind assumptions.
 
 ### 5. Select the best match from the available pool
 
@@ -130,15 +130,11 @@ Start with the lowest suitable tier available. Escalate when:
 ## Special rules
 
 ### Explicit model in prompt (Unconditional Override)
-If the prompt explicitly tells you to use a specific model:
-- **Use that model no matter what the best model is.** An explicit instruction in the prompt unconditionally overrides tier optimization, cost-saving rules, and task-complexity heuristics.
-- Even if the task is Trivial and the prompt asks for a Tier 4 flagship model (e.g. Opus), or if the task is Critical and the prompt asks for a Tier 1 economy model (e.g. Haiku), obey the prompt's explicit model choice.
-- Match the requested name or alias (e.g. `opus` ➔ `claude-opus-5-5`) against the instance's available models.
-- Only if the requested model does not exist at all in the current instance, inform the user and select the closest available substitute.
+See Step 0.
 
 ### Unavailable model or exhausted credits (Cross-provider check first)
 If the selected model (or an explicitly requested one) is unavailable, rate-limited, or its provider's credits are exhausted:
-1. **Before moving to the next model in line**, check whether the *same* model is offered by another provider in this instance (e.g. `claude-sonnet-5-5` via Anthropic and via Antigravity; inspect `orchestrator_capabilities` provider targets / model catalogs).
+1. **Before moving to the next model in line**, check whether the *same* model is offered by another provider in this instance (e.g. the same Tier 2 model offered by two providers; inspect `orchestrator_capabilities` provider targets / model catalogs).
 2. If it is, route the task to that provider with the same model and reasoning effort.
 3. Only if no provider can serve that model, fall back to the next model in line — and apply the same cross-provider check to that fallback before going further.
 4. Report the provider switch in the output contract (`Rationale`).
@@ -160,6 +156,7 @@ When spawning multiple subagents:
 ### Reviewer agents
 - Reviewer subagents must be capable of independently evaluating implementation complexity.
 - For critical or security reviews, choose an available model with equal or higher capability and higher reasoning effort than the implementation subagent.
+- Pass the reviewer the diff and acceptance criteria, not the implementer's conclusion or rationale (prevents anchoring).
 
 ---
 
@@ -174,43 +171,47 @@ Available models: <Comma-separated list of models available at this instance>
 Selected model: <Exact model chosen from the available list>
 Reasoning effort: <Low | Medium | High | XHigh | Max | Not supported>
 Fallback: <Alternative model chosen from the available list>
+Context handoff: <Files/diff, constraints, and acceptance check passed to the subagent>
 Rationale: <Brief explanation linking the task needs to the selected available model>
 ```
 
-### Example: Instance with Claude Models
+### Example: Multi-Tier Instance Pool
 
 ```text
 Task: Fix a straightforward TypeScript type error.
 Complexity: Simple
-Available models: claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5
-Selected model: claude-haiku-5-5
+Available models: <tier-1-economy>, <tier-2-balanced>, <tier-4-premium>
+Selected model: <tier-1-economy>
 Reasoning effort: Low
-Fallback: claude-sonnet-5-5
-Rationale: The task is narrow and deterministic. Among the models available at this instance, Haiku reliably handles type fixes with the lowest latency and token cost.
+Fallback: <tier-2-balanced>
+Context handoff: Target file path, compiler error output, and typecheck command as acceptance check.
+Rationale: The task is narrow and deterministic. Among the models available at this instance, the Tier 1 economy model reliably handles type fixes with the lowest latency and token cost.
 ```
 
-### Example: Constrained Instance (Only Sonnet Available)
+### Example: Constrained Instance (Only Tier 2 Available)
 
 ```text
 Task: Audit session token validation logic for race conditions.
 Complexity: Critical
-Available models: claude-sonnet-5-5
-Selected model: claude-sonnet-5-5
+Available models: <tier-2-balanced>
+Selected model: <tier-2-balanced>
 Reasoning effort: Max
 Fallback: None available
-Rationale: Security analysis requires maximum reasoning. Because only claude-sonnet-5-5 is available at this instance, we escalate reasoning effort to Max to achieve deep analytical deliberation within the available model constraints.
+Context handoff: Auth module diff and security acceptance criteria only (omit implementer's conclusion).
+Rationale: Security analysis requires maximum reasoning. Because only a Tier 2 model is available at this instance, we escalate reasoning effort to Max to achieve deep analytical deliberation within the available model constraints.
 ```
 
 ### Example: Explicit Model Override in Prompt
 
 ```text
-Task: Use claude-opus-5-5 to format and sort this JSON configuration file.
+Task: Use <requested-tier-4-model> to format and sort this JSON configuration file.
 Complexity: Trivial
-Available models: claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5
-Selected model: claude-opus-5-5
+Available models: <tier-1-economy>, <tier-2-balanced>, <requested-tier-4-model>
+Selected model: <requested-tier-4-model>
 Reasoning effort: Low
-Fallback: claude-haiku-5-5
-Rationale: Although JSON formatting is a Trivial task best suited for an economy model (claude-haiku-5-5), the prompt explicitly instructed using claude-opus-5-5. Explicit prompt instructions override optimal tier selection unconditionally.
+Fallback: <tier-1-economy>
+Context handoff: Target JSON file path, key-sorting rule, and valid-JSON parse check.
+Rationale: Although JSON formatting is a Trivial task best suited for a Tier 1 economy model, the prompt explicitly instructed using <requested-tier-4-model>. Explicit prompt instructions override optimal tier selection unconditionally.
 ```
 
 ---
@@ -219,7 +220,7 @@ Rationale: Although JSON formatting is a Trivial task best suited for an economy
 
 Always apply this two-part rule:
 
-1. **Explicit Override Check:** Did the prompt explicitly tell you to use a specific model? If yes, **choose that model immediately** (from the instance's available models), no matter what the best model would otherwise be.
+1. **Explicit Override Check:** Apply Step 0 if the prompt explicitly names a model.
 2. **Optimization Check:** Otherwise, ask:
    > **"Among the models available at this instance, which model can reliably complete this specific subagent task with the lowest reasonable cost and latency?"**
    Choose that model.
@@ -230,7 +231,8 @@ Always apply this two-part rule:
 
 | Need | Reference |
 |---|---|
-| Public model prejudgments (Claude, OpenAI, Gemini, DeepSeek, Llama), tier calibrations, and naming heuristics | `references/model-prejudgments.md` |
+| Public model prejudgments, provider catalogs, tier calibrations, and naming heuristics | `references/model-prejudgments.md` |
+| Abstract tier ladder, latency/cost summary, and cost-vs-capability matrix | `references/model-tiers.md` |
 | Task matrix for common subagent archetypes (Explore, Coder, Reviewer, Security, Planner) | `references/task-matrix.md` |
 | How to dynamically discover available models across runtime frameworks (Claude Code, T3, SDK) | `references/orchestration-frameworks.md` |
 | Failure recovery, error diagnosis, loop mitigation, and escalation playbooks | `references/escalation-and-recovery.md` |

@@ -20,6 +20,7 @@ REQUIRED_FIELDS = [
     "Selected model",
     "Reasoning effort",
     "Fallback",
+    "Context handoff",
     "Rationale",
 ]
 
