@@ -6,7 +6,7 @@ description: Turn a website's private web API into a maintainable client layer i
 # Site API client layer
 Recording traffic and finding endpoints is covered by `derive-client` (HAR via `agent-browser`) and `reverse-engineer-anything` (bundles). This skill covers what comes after: keeping the client working and the app code insulated from the site.
 
-Only for sites the user may access, with their own session, within terms and rate limits. Never commit HARs, cookies or tokens.
+Only for sites the user may access, with their own session, within terms and rate limits. Never commit HARs, cookies or tokens, and never paste HAR contents into chats, issues or PR descriptions.
 
 ## Structure (one file each, nothing leaks past them)
 1. **`api`**: the only module that knows URLs, IDs, headers and token plumbing. Exposes typed functions (`feed(cursor)`, `profile(user)`).
@@ -35,4 +35,9 @@ Only for sites the user may access, with their own session, within terms and rat
 4. If the name isn't in the log (lazy route chunks), search the site's JS bundles: see `references/relay-persisted-queries.md`.
 
 ## Workflow for a new endpoint
-Capture it (derive-client) -> add the ID/URL to the table -> write the api function copying the site's variables -> save one real payload as a fixture -> write the normalizer + test -> expose through the typed function -> mark unverified parts.
+1. Check for an existing HAR, fixture or recording before re-recording.
+2. Otherwise capture it (`derive-client`) and add the ID/URL to the table.
+3. Write the `api` function copying the site's variables and headers.
+4. Verify against a live session that the response contains real data, not just HTTP 200.
+5. Save one real payload as a fixture, then write the normalizer and its unit test.
+6. Expose through the typed function and mark any unverified parts.
