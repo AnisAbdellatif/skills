@@ -2,11 +2,12 @@
 Convert a web page (URL) or a saved HTML file to compact Markdown.
 
 Usage:
-    python3 to_markdown.py <url-or-html-file> [output.md]
+    python3 to_markdown.py <url-or-html-file> [output.md] [--keep-links]
 
 Prints the Markdown (or writes it to output.md) plus a size report on stderr.
 """
 
+import argparse
 import os
 import re
 import sys
@@ -32,24 +33,30 @@ def load(src):
         return r.read().decode(r.headers.get_content_charset() or "utf-8", errors="ignore")
 
 
-def to_markdown(html):
+def to_markdown(html, keep_links=False):
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(NOISE):
         tag.decompose()
     # Prefer the main content block when the page marks one
     root = soup.find("main") or soup.find("article") or soup.body or soup
-    md = markdownify(str(root), heading_style="ATX", bullets="-", strip=["a"])
+    md = markdownify(str(root), heading_style="ATX", bullets="-",
+                     strip=[] if keep_links else ["a"])
     md = re.sub(r"[ \t]+\n", "\n", md)          # trailing spaces
     return re.sub(r"\n{3,}", "\n\n", md).strip() + "\n"
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        sys.exit("Usage: python3 to_markdown.py <url-or-html-file> [output.md]")
-    html = load(sys.argv[1])
-    md = to_markdown(html)
-    if len(sys.argv) == 3:
-        with open(sys.argv[2], "w", encoding="utf-8") as f:
+    parser = argparse.ArgumentParser(description="Convert a URL or saved HTML file to compact Markdown.")
+    parser.add_argument("source", help="URL or local HTML file path")
+    parser.add_argument("output", nargs="?", help="Optional output Markdown file")
+    parser.add_argument("--keep-links", action="store_true",
+                        help="Keep link URLs and mailto addresses (dropped by default)")
+    args = parser.parse_args()
+
+    html = load(args.source)
+    md = to_markdown(html, keep_links=args.keep_links)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as f:
             f.write(md)
     else:
         sys.stdout.write(md)
