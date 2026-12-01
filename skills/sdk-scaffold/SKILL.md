@@ -46,6 +46,7 @@ Never change a parser by guessing what the service sends: fixture and `docs/API.
 - Elixir: `cd bindings/elixir && mix deps.get && mix test`
 - Dart: `cd bindings/dart && dart pub get && dart analyze && dart test`
 - Docs: `uvx --with markdown python scripts/docs/build_site.py /tmp/site` (full `scripts/build-docs.sh` needs every toolchain)
+**Done-gate (must pass before declaring done):** all five bindings' tests pass (Rust, Python, JS, Elixir, Dart), `python3 scripts/docs/api_table.py --check` prints nothing, and one live smoke call against the real API succeeds (or a recorded fixture round trip if no credentials).
 CI and release workflows are only name-checked by the template tests; they have not run for a new SDK until its first push. Before the first release read `docs/releasing.md` (registry setup) and `docs/preflight.md`.
 
 ## 5. Keep in step / adopt
@@ -54,11 +55,11 @@ CI and release workflows are only name-checked by the template tests; they have 
 - A fix that belongs in every SDK goes into the template repo first (`tests/render.sh` must pass), then `copier update` in each SDK.
 
 ## Beyond bearer
-Not in the template; copy the working version:
-- OAuth with PKCE, user tokens: `kicksdk/crates/kicksdk/src/oauth.rs` (feature `oauth`)
-- Webhook signature verification: `kicksdk/.../webhooks.rs` (feature `webhooks`; its RSA advisory needs a `deny.toml` ignore, see kicksdk `deny.toml`)
-- Realtime websocket session with backoff: `kicksdk/.../realtime/`
-- Cookie session newtype (`Session`, redacted `Debug`), JSON:API pagination, HTML scraping: `studipsdk/crates/studipsdk/src/{http,lenient,my_courses}.rs`
+Not in the template; copy the working version (re-pin SHAs when files move):
+- OAuth with PKCE, user tokens: `kicksdk@443cb15:crates/kicksdk/src/oauth.rs` (feature `oauth`)
+- Webhook signature verification: `kicksdk@443cb15:crates/kicksdk/src/webhooks.rs` (feature `webhooks`; its RSA advisory needs a `deny.toml` ignore, see `kicksdk@ee8a7e3:deny.toml`)
+- Realtime websocket session with backoff: `kicksdk@369c89b:crates/kicksdk/src/realtime/`
+- Cookie session newtype (`Session`, redacted `Debug`), JSON:API pagination, HTML scraping: `studipsdk@a579dd5:crates/studipsdk/src/http.rs`, `studipsdk@72adee7:crates/studipsdk/src/{lenient,my_courses}.rs`
 When adding one, also add it to the template if two SDKs now share it.
 
 ## Pitfalls
