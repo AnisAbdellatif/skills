@@ -1,6 +1,6 @@
 ---
 name: d2
-description: Write, edit, debug, style and render diagrams in D2 (d2lang.com), the text-to-diagram language. Use this skill whenever the user wants a diagram, flowchart, architecture / system / network / cloud diagram, sequence diagram, ER diagram or database schema, UML class diagram, C4 model, state machine, org chart, grid / table / matrix layout, or any "draw / visualize / map out / sketch" request for software or process structure, and whenever they mention D2, d2lang, .d2 files or the `d2` CLI. Also use it to fix D2 compile errors, restyle or theme a D2 diagram, build multi-board diagrams (layers, scenarios, steps), convert Mermaid / PlantUML / Graphviz to D2, or export to SVG, PNG, PDF, GIF, PPTX or ASCII. Prefer D2 over ad-hoc ASCII art or hand-written SVG for any diagram the user may want to keep, edit or render.
+description: Write, edit, debug, and render D2 (d2lang.com) diagrams from .d2 files. Use for any diagram, flowchart, architecture, sequence, ER, UML, C4, state, org chart, or grid layout, Mermaid/PlantUML conversion, or SVG/PNG/PDF/PPTX/GIF/ASCII export. Prefer D2 over ad-hoc ASCII art for diagrams to keep or edit.
 ---
 
 # D2 diagrams
@@ -14,49 +14,15 @@ This skill is a complete working knowledge of D2 v0.9.x, verified against the re
 1. **Check the tool.** Run `d2 --version` (or `scripts/d2check.sh --version`). If `d2` is missing, tell the user and offer `brew install d2` or `curl -fsSL https://d2lang.com/install.sh | sh -s --`; do not install silently.
 2. **Choose the diagram type** and read the matching reference (table below). Start from a template in `assets/templates/` when one fits.
 3. **Write the `.d2` file** next to where the user wants it (default: `diagrams/<name>.d2`).
-4. **Compile and render with `scripts/d2check.sh <file.d2> [outdir] [pdf|pptx|gif]`** (formats, compiles, renders SVG, puts a PNG preview in `outdir/preview/`, and any extra formats). Never rely on `d2 validate` alone: it only parses syntax. Bad shape names, out-of-range styles, unsupported layout features and missing imports all pass `validate` and fail at compile.
+4. **Compile and render with `scripts/d2check.sh <file.d2> [outdir] [pdf|pptx|gif]`** (formats, runs `d2 validate`, compiles SVG, writes a `.txt` render in `outdir/txt/` and a PNG preview in `outdir/preview/`, plus any extra formats). Never rely on `d2 validate` alone: it only parses syntax. Bad shape names, out-of-range styles, unsupported layout features and missing imports all pass `validate` and fail at compile.
 5. **Look at the picture.** Open the PNG in `preview/` (Read tool on the `.png`) and judge it: overlapping labels, tangled edges, wrong flow direction, a lopsided layout. Fix and re-render. A diagram that compiles but is unreadable is not done.
 6. **Deliver** the `.d2` source plus the rendered file, and say which layout engine, theme and direction you used so the user can change them.
 
 For a quick one-off with no files: `echo 'a -> b' | d2 - out.svg`.
 
-## Syntax in one screen
+## Syntax basics
 
-```d2
-direction: right                    # up | down | right | left (root-level; only TALA allows per-container)
-
-# shapes: key, optional label, optional attributes
-web: Web App {shape: rectangle}     # key `web`, label "Web App"
-db: Postgres {shape: cylinder}
-user: Customer {shape: person}
-
-# connections: -> <- <-> --  (always reference KEYS, never labels)
-user -> web: uses
-web -> db: SQL {style.stroke-dash: 3}
-web -> cache: reads              # undeclared keys are created on the fly
-
-# containers: dots or nested maps
-backend: {
-  api -> worker: enqueue
-  worker -> _.db: writes         # _ = parent scope
-}
-web -> backend.api: HTTPS
-
-# styling lives in attributes
-db.style.fill: "#e6f2ff"         # quote anything starting with #
-(web -> db)[0].style.stroke: red # style a connection by index
-
-# reuse: classes, variables, globs
-classes: {
-  store: {shape: cylinder; style.fill: "#e6f2ff"}
-}
-cache.class: store
-vars: {env: prod}
-note: Running in ${env}
-*.style.border-radius: 8
-```
-
-Semicolons separate items on one line. `#` starts a comment, `""" ... """` is a block comment. Keys are case-insensitive and repeated declarations merge (`API`, `api` and `Api: Gateway` are one shape labeled "Gateway").
+Declare shapes (`web: Web App {shape: rectangle}`), connect **keys** not labels (`user -> web: uses`), and nest containers (`backend: { api -> worker }`; `_` = parent scope). Keys are case-insensitive and merge on repeat; `#` starts a line comment, `""" ... """` a block comment, and `;` separates items on one line. Full syntax in `references/language.md`.
 
 ## Quoting: the number-one source of errors
 
