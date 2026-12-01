@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Format, compile and render a D2 file; print errors with line numbers.
+# Validate, format, compile and render a D2 file; print errors with line numbers.
 # Usage: d2check.sh <file.d2> [outdir] [extra formats...]
-#   renders <outdir>/<name>.svg and a PNG preview in <outdir>/preview/ (look at the PNG).
+#   validates syntax, formats in place, renders <outdir>/<name>.svg, a text render in
+#   <outdir>/txt/<name>.txt, and a PNG preview in <outdir>/preview/<name>.png.
 #   extra formats: pdf pptx gif txt, e.g.  d2check.sh a.d2 out pdf
 #   d2check.sh --version
 # Multi-board files (layers/scenarios/steps) make SVG and PNG outputs DIRECTORIES (<name>/index.svg,
@@ -20,9 +21,9 @@ out=${2:-$(dirname "$src")}
 shift; [ $# -ge 1 ] && shift
 base=$(basename "${src%.d2}")
 [ -f "$src" ] || { echo "no such file: $src" >&2; exit 2; }
-mkdir -p "$out/preview"
+mkdir -p "$out/preview" "$out/txt"
 
-d2 fmt "$src" >/dev/null 2>&1 || echo "note: d2 fmt could not format $src (syntax error?); continuing to compile for the real error"
+d2 fmt "$src" >/dev/null 2>&1 || echo "note: d2 fmt could not format $src (syntax error?); continuing to validate for the real error"
 
 status=0
 render() {  # render <target>
@@ -31,13 +32,17 @@ render() {  # render <target>
   [ "$rc" -ne 0 ] && status=$rc
   return $rc
 }
-# PNG is only a preview; skipped if the SVG compile already failed (it would repeat the same error)
-render "$out/$base.svg" && render "$out/preview/$base.png"
-for ext in "$@"; do [ $status -eq 0 ] && render "$out/$base.$ext"; done
+d2 validate "$src" >/dev/null
+status=$?
+if [ $status -eq 0 ]; then
+  # Text render and PNG are previews; skipped if validate or SVG compile failed
+  render "$out/$base.svg" && render "$out/txt/$base.txt" && render "$out/preview/$base.png"
+  for ext in "$@"; do [ $status -eq 0 ] && render "$out/$base.$ext"; done
+fi
 
 if [ $status -eq 0 ]; then
-  echo "OK: $out/$base.svg  preview: $out/preview/$base.png${*:+  extra: $*}"
-  [ -d "$out/$base" ] && echo "multi-board: boards written under $out/$base/ (svg) and $out/preview/$base/ (png); PDF/PPTX keep one page/slide per board"
+  echo "OK: $out/$base.svg  txt: $out/txt/$base.txt  preview: $out/preview/$base.png${*:+  extra: $*}"
+  [ -d "$out/$base" ] && echo "multi-board: boards written under $out/$base/ (svg), $out/txt/$base/ (txt), and $out/preview/$base/ (png); PDF/PPTX keep one page/slide per board"
 else
   echo "FAILED (exit $status). Fix the first error above, then re-run." >&2
 fi
