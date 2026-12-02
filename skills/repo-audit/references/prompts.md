@@ -26,7 +26,9 @@ Project invariants, if present: <SNAPSHOT>/ARCHITECTURE.md, <SNAPSHOT>/CLAUDE.md
 <standard blocks>
 Review these files for bugs and worthwhile improvements: <AUDIT>/shards/<SHARD>.txt (column 1 is the path).
 Report findings only in your files; read other files just to follow calls.
-Hunt correctness, concurrency, platform, security, error-handling and test-gap bugs. Each finding needs a concrete runtime trigger and evidence read from the code; label anything unverified.
+<HUNT LINE for the aim(s), from aims.md>
+Severity rubric: <the aim's severity rubric, from aims.md>
+Materiality: each finding needs a concrete trigger and a concrete consequence, with evidence read from the code. Taste, hypothetical scale and "could use X instead" are not findings. Put improvement ideas in a separate "Improvements" section. Label anything unverified.
 Write two files:
 1. <AUDIT>/findings-<SHARD>.md : one entry per finding:
    ID (<SHARD>-1, -2...) · severity high/med/low · file:line · description · concrete failure scenario · suggested fix
@@ -53,7 +55,8 @@ Scope: the whole snapshot. Hunt ONLY this bug class:
 <paste one L-section from lenses.md, with its item IDs>
 Grep for the patterns and follow them across files and processes.
 Close EVERY item ID as FOUND (finding IDs) / CLEARED (file:line of the guard, or the exact empty search and why it suffices) / UNPROVEN (blocker + next check) / N/A (why). "Looked, found nothing" is not CLEARED.
-Write <AUDIT>/findings-<LENS>.md: findings (same entry format as shards, IDs <LENS>-1..), then an "Items" table: ID · status · evidence.
+Severity rubric: <the aim's severity rubric, from aims.md>. Same materiality rule as shard reviewers.
+Write <AUDIT>/findings-<LENS>.md: findings (same entry format as shards, IDs <LENS>-1..), then an "Items" table with one row per item ID: `| L1.1 | CLEARED | lock taken at src/x.rs:40 |`. A CLEARED row cites file:line, or `search: <exact query> -> empty, sufficient because ...`.
 Final answer: path plus "Items: X/Y closed (FOUND a, CLEARED b, UNPROVEN c, N/A d)".
 ```
 

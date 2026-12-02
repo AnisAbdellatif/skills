@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Coverage manifests for repo-audit.
 
-plan    <repo> <audit>  [--budget N]  risk-score files, pack shards, record a sha1 per file
+plan    <repo> <audit>  [--budget N] [--aim a,b]  risk-score files, pack shards, record a sha1 per file
 check   <repo> <audit> <shard> [--round N]  report what is not yet proven reviewed; exit 1 until complete
 summary <repo> <audit>                whole-audit coverage table; exit 1 while anything is incomplete
+items   <lenses.md> <findings.md> <set>[,<set>...]  every lens item (e.g. L1, S3) closed with evidence? exit 1 if not
 selftest
 
 Layout under <audit>:
@@ -20,20 +21,46 @@ import glob, hashlib, math, os, re, subprocess, sys, tempfile
 SRC = {".rs", ".kt", ".kts", ".java", ".swift", ".m", ".mm", ".c", ".h", ".cc", ".cpp", ".hpp",
        ".go", ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".rb", ".php", ".cs", ".fs", ".scala",
        ".ex", ".exs", ".erl", ".dart", ".lua", ".sh", ".bash", ".zsh", ".ps1", ".sql", ".zig",
-       ".vue", ".svelte", ".gradle", ".toml", ".yml", ".yaml", ".xml", ".plist", ".entitlements"}
+       ".vue", ".svelte", ".html", ".css", ".scss", ".less", ".xib", ".storyboard", ".strings", ".gradle", ".toml", ".yml", ".yaml", ".xml", ".plist", ".entitlements"}
 SKIP = re.compile(r"(^|/)(vendor|third_party|node_modules|target|build|dist|out|\.git|graphify-out|"
                   r"generated|gen|Pods|\.gradle)(/|$)|\.lock$|-lock\.|\.min\.|\.pb\.|_generated\.")
-# shortcut: path/content heuristics, not a call graph; upgrade if triage misranks shards in practice.
-RISK_PATH = re.compile(r"auth|crypt|secur|token|session|passw|secret|updat|install|privil|elevat|sudo|"
-                       r"ipc|ffi|jni|bridge|unsafe|lock|vpn|firewall|divert|driver|kernel|proxy|socket|"
-                       r"relay|backup|import|persist|store|migrat|parse|enforce|daemon|service", re.I)
-RISK_TEXT = re.compile(r"unsafe\s*\{|extern\s+\"C\"|JNIEnv|Command::new|subprocess|exec[lv]?p?\(|"
-                       r"fs::write|rename\(|flock|O_EXCL|Mutex|RwLock|spawn|thread::|DispatchQueue|"
-                       r"@Volatile|synchronized|from_raw_fd|libc::|setuid|chmod|signature|verify|"
-                       r"deserializ|serde_json::from|JSON\.parse|pickle|eval\(")
-TEST = re.compile(r"(^|/)(tests?|__tests__|androidTest|spec|fixtures?)(/|$)|_test\.|\.test\.|Tests?\.\w+$")
+# shortcut: path/content heuristics per aim, not a call graph; upgrade if triage misranks shards in practice.
+AIMS = {
+    "correctness": (r"lock|ipc|ffi|jni|bridge|unsafe|vpn|firewall|divert|driver|kernel|proxy|socket|relay|backup|"
+                    r"import|persist|store|migrat|parse|enforce|daemon|service|engine|state",
+                    r"unsafe\s*\{|extern\s+\"C\"|JNIEnv|Command::new|subprocess|exec[lv]?p?\(|fs::write|rename\(|"
+                    r"flock|O_EXCL|Mutex|RwLock|spawn|thread::|DispatchQueue|@Volatile|synchronized|from_raw_fd|"
+                    r"libc::|select!|serde_json::from|JSON\.parse"),
+    "security": (r"auth|crypt|secur|token|session|passw|secret|updat|install|privil|elevat|sudo|ipc|socket|"
+                 r"import|backup|parse|permission|manifest|entitle|workflow|\.github",
+                 r"unsafe\s*\{|Command::new|subprocess|exec[lv]?p?\(|setuid|chmod|signature|verify|cert|"
+                 r"deserializ|serde_json::from|JSON\.parse|pickle|eval\(|innerHTML|exported|tmp|temp_dir|"
+                 r"pkexec|runas|SecCode|rand::|Random\("),
+    "performance": (r"engine|loop|poll|shaper|meter|render|draw|view|stream|relay|queue|cache|index|scan",
+                    r"\.clone\(\)|collect::<|sleep|interval|Duration::from_millis|Command::new|read_dir|/proc|"
+                    r"request_repaint|LaunchedEffect|recompos|\.lock\(\)|block_on|fsync|sync_all|Regex::new"),
+    "ui": (r"ui|view|screen|activity|fragment|compose|widget|layout|res/|strings|theme|dialog|\.xib|storyboard",
+           r"@Composable|Modifier\.|contentDescription|accessibility|Text\(|Button\(|egui::|ui\.(label|button)|"
+           r"SwiftUI|NSView|UIView|onClick|setText|R\.string"),
+    "maintainability": (r"engine|lib|mod|util|common|core|manager",
+                        r"TODO|FIXME|HACK|XXX|#\[allow|@Suppress|unwrap\(\)|expect\(|deprecated"),
+}
 RANK = {"high": 3, "med": 2, "low": 1}
 
+
+def risk(rel, text, aims=("correctness",)):
+    if TEST.search(rel):
+        return "low"
+    best = "low"
+    for a in aims:
+        pat, txt = AIMS[a]
+        score = 2 * bool(re.search(pat, rel, re.I)) + min(len({m.group(0) for m in re.finditer(txt, text)}), 4)
+        r = "high" if score >= 4 else "med" if score >= 2 else "low"
+        best = max(best, r, key=RANK.get)
+    return best
+
+
+TEST = re.compile(r"(^|/)(tests?|__tests__|androidTest|spec|fixtures?)(/|$)|_test\.|\.test\.|Tests?\.\w+$")
 
 def sha(path):
     try:
@@ -42,14 +69,7 @@ def sha(path):
         return "missing"
 
 
-def risk(rel, text):
-    if TEST.search(rel):
-        return "low"
-    score = 2 * bool(RISK_PATH.search(rel)) + min(len(set(RISK_TEXT.findall(text))), 4)
-    return "high" if score >= 4 else "med" if score >= 2 else "low"
-
-
-def files(repo):
+def files(repo, aims=("correctness",)):
     out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
     for p in sorted(out.splitlines()):
         if os.path.splitext(p)[1] in SRC and not SKIP.search(p):
@@ -58,13 +78,13 @@ def files(repo):
                 text = open(full, errors="replace").read()
             except OSError:
                 continue
-            yield p, len(text.splitlines()), sha(full), risk(p, text)
+            yield p, len(text.splitlines()), sha(full), risk(p, text, aims)
 
 
-def plan(repo, audit, budget=2500):
+def plan(repo, audit, budget=2500, aims=("correctness",)):
     # Pack whole directories in path order so neighbours share a shard; split only oversize dirs.
     shards, cur, size = [], [], 0
-    for f in files(repo):
+    for f in files(repo, aims):
         if cur and size + f[1] > budget and (size >= budget // 2 or f[1] > budget):
             shards.append(cur); cur, size = [], 0
         cur.append(f); size += f[1]
@@ -147,6 +167,34 @@ def summary(repo, audit):
     return covered == total
 
 
+def items(lenses, findings, sets):
+    # Every item ID in the chosen lens sets must appear in the findings file with a status;
+    # CLEARED needs evidence: a file:line or an explicit `search:` statement.
+    want, sec = [], None
+    for line in open(lenses):
+        m = re.match(r"## ([A-Z]\d+)\.", line)
+        if m:
+            sec = m.group(1)
+        m = re.search(r"\*\*([A-Z]\d+\.\d+)", line)
+        if m and sec and any(sec == s or (s.isalpha() and sec.startswith(s) and sec[len(s):].isdigit()) for s in sets):
+            want.append(m.group(1))
+    text = open(findings, errors="replace").read().splitlines()
+    open_items = []
+    for i in want:
+        rows = [l for l in text if re.search(rf"(?<![\w.]){re.escape(i)}(?![\d])", l)]
+        st = next((m.group(1) for l in rows for m in [re.search(r"\b(FOUND|CLEARED|UNPROVEN|N/A)\b", l)] if m), None)
+        if st is None:
+            open_items.append((i, "no status"))
+        elif st == "CLEARED" and not any(re.search(r"[\w./-]+\.\w+:\d+|search:", l) for l in rows):
+            open_items.append((i, "CLEARED without file:line or search: evidence"))
+        elif st == "UNPROVEN":
+            open_items.append((i, "UNPROVEN"))
+    print(f"items {len(want) - len(open_items)}/{len(want)} closed")
+    for i, why in open_items:
+        print(f"OPEN\t{i}\t{why}")
+    return not open_items
+
+
 def selftest():
     with tempfile.TemporaryDirectory() as d:
         repo, audit = os.path.join(d, "repo"), os.path.join(d, "audit")
@@ -175,6 +223,14 @@ def selftest():
         assert check(repo, audit, "shard-01", quiet=True) == (1, 2)  # stale
         assert not summary(repo, audit)
         assert max_rounds(5) == 3 and max_rounds(200) == 6
+        assert risk("src/ui/screen.kt", "@Composable fun A() { Text(x); Button(y) }", ("ui",)) == "high"
+        assert risk("src/ui/screen.kt", "@Composable fun A() { Text(x); Button(y) }", ("security",)) == "low"
+        lz, fd = os.path.join(d, "lenses.md"), os.path.join(d, "f.md")
+        open(lz, "w").write("## L1. x\n- **L1.1 a**\n- **L1.2 b**\n## S1. y\n- **S1.1 c**\n")
+        open(fd, "w").write("| L1.1 | FOUND | L1-1 |\n| L1.2 | CLEARED | looked |\n")
+        assert not items(lz, fd, ["L"])  # L1.2 has no evidence
+        open(fd, "a").write("| L1.2 | CLEARED | guard at src/a.rs:12 |\n")
+        assert items(lz, fd, ["L1"]) and not items(lz, fd, ["L", "S"])
     print("selftest ok")
 
 
@@ -182,12 +238,18 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     opt = lambda k, dflt: int(a[a.index(k) + 1]) if k in a else dflt
     if a[:1] == ["plan"] and len(a) >= 3:
-        plan(a[1], a[2], opt("--budget", 2500))
+        aims = tuple(a[a.index("--aim") + 1].split(",")) if "--aim" in a else ("correctness",)
+        bad = [x for x in aims if x not in AIMS]
+        if bad:
+            sys.exit(f"unknown aim {bad}; choose from {sorted(AIMS)}")
+        plan(a[1], a[2], opt("--budget", 2500), aims)
     elif a[:1] == ["check"] and len(a) >= 4:
         done, n = check(a[1], a[2], a[3], opt("--round", None))
         sys.exit(0 if done == n else 1)
     elif a[:1] == ["summary"] and len(a) >= 3:
         sys.exit(0 if summary(a[1], a[2]) else 1)
+    elif a[:1] == ["items"] and len(a) >= 4:
+        sys.exit(0 if items(a[1], a[2], a[3].split(",")) else 1)
     elif a[:1] == ["selftest"]:
         selftest()
     else:

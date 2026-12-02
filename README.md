@@ -11,7 +11,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 | `apply` + 9 CV skills | job link to tailored one-page ATS CV PDF (Khormologia CV). Entry point `apply`; helpers `cv-design`, `master-profile-builder`, `job-eligibility-assessor`, `resume-tailor`, `resume-bullet-writer`, `resume-ats-optimizer`, `cover-letter-generator`, `linkedin-profile-optimizer`, `web-to-markdown`. Install all together |
 | `release-pipeline` | tag-driven beta/stable release pipelines: dev/main model, plan job, dry runs, preflight + failure log, registry pre-releases, signing, auto-update channels |
 | `sdk-scaffold` | new multi-language SDK (Rust core + JS/wasm, Python, Dart, Elixir, CI, release pipeline, Pages API site) from the `sdk-template` copier template; also template updates and adoption |
-| `repo-audit` | multi-agent whole-repo bug audit: sharded review with an enforced per-file coverage manifest (re-review until every file is proven read), bug-class lens passes, parity pass, cross-model verification, optional parallel worktree fixes |
+| `repo-audit` | multi-agent whole-repo audit (correctness, security, performance, UI/UX + a11y, maintainability): sharded review with an enforced per-file coverage manifest (re-review until every file is proven read), bug-class lens passes, parity pass, cross-model verification, optional parallel worktree fixes |
 
 ## Install
 ```
