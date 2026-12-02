@@ -26,7 +26,7 @@ Run `python3 S/scripts/detect.py <repo>`: it lists the stacks it recognises, the
 | Binary or bundle too big | `cargo bloat`, bundle analyzer, APK Analyzer | `cargo llvm-lines`, R8 mapping | native, web, android |
 | Build slow | `cargo build --timings`, Gradle `--scan`/`--profile` | — | native, android |
 
-References: `native.md` (Linux, Rust, Go, Python, JVM, .NET, C/C++), `apple.md`, `android.md`, `windows.md`, `web.md` (browser and Node), `server.md` (load, databases, continuous profiling).
+References: `native.md` (Linux, Rust, Go, Python, JVM, .NET, C/C++), `apple.md`, `android.md`, `windows.md`, `web.md` (browser and Node), `server.md` (load, databases, continuous profiling). Each platform file is the overview; the tool you actually run has a deep dive in `references/tools/<slug>.md` (how it works, lesser-known features, headless use, gotchas). Read the tool file before running the tool — the non-obvious features (off-CPU modes, diff views, SQL/query APIs, compact exports) are usually what makes the measurement conclusive.
 
 ## Workflow
 1. **Pin the question.** One flow with a start and stop boundary ("cold start to first frame", "import a 50 MB backup"), not "the app".

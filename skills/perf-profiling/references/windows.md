@@ -1,5 +1,7 @@
 # Windows
 
+Deep dives (`tools/<slug>.md`): `wpr`, `wpa`, `xperf`, `perfview`, `uiforetw`, `etw-basics`, `vs-profiler`, `dotnet-diagnostics`, `benchmarkdotnet`.
+
 ETW (Event Tracing for Windows) underlies every serious Windows profiler: CPU sampling with stacks, context switches with the readying thread, disk and file IO, DPC/ISR, GPU, heap. Collect with WPR, xperf or PerfView; analyze in WPA or PerfView. Recording needs an elevated prompt: ask the user.
 
 ## Record

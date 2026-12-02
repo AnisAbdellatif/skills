@@ -1,5 +1,7 @@
 # Native and language runtimes (Linux first; macOS/Windows notes inline)
 
+Deep dives (`tools/<slug>.md`): `perf`, `samply`, `flamegraphs`, `bpf-tools`, `valgrind`, `heaptrack`, `hyperfine`, `rust-bench`, `rust-size-build`, `tokio-console`, `go-pprof`, `py-spy`, `scalene`, `memray`, `jfr`, `async-profiler`, `jmh`, `dotnet-diagnostics`, `benchmarkdotnet`.
+
 ## Whole-command timing
 - **hyperfine**: statistical timing of commands, warmup, comparison, JSON export.
   `hyperfine --warmup 3 -r 20 'old/bin x' 'new/bin x' --export-json t.json`

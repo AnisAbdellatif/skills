@@ -1,5 +1,7 @@
 # Apple platforms (macOS, iOS)
 
+Deep dives (`tools/<slug>.md`): `xctrace`, `instruments`, `macos-cli-profilers`, `powermetrics`, `signposts-metrickit`, `ettrace`.
+
 Profile on device with a Release build (Simulator uses the Mac's CPU and memory). Keep dSYMs for the exact build: an unsymbolicated hot frame proves nothing.
 
 ## xctrace (Instruments from the CLI)

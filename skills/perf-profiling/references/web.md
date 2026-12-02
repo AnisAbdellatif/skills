@@ -1,7 +1,9 @@
 # Web (browser) and Node.js
 
+Deep dives (`tools/<slug>.md`): `chrome-devtools-mcp`, `devtools-performance-panel`, `lighthouse`, `web-vitals`, `node-profiling`, `node-flame-tools`.
+
 ## Chrome DevTools MCP (preferred for agents)
-Server: `npx chrome-devtools-mcp@latest`. Lets the agent drive Chrome and read summarized traces and heap snapshots without loading raw files.
+Server: `npx chrome-devtools-mcp@latest` (add `--memoryDebugging` for the heap-snapshot analysis tools). Lets the agent drive Chrome and read summarized traces and heap snapshots without loading raw files.
 
 - **Page load / interaction trace:** `navigate_page`, then `performance_start_trace` with `reload: true, autoStop: true` (load) or start, interact (`click`, `fill`), `performance_stop_trace`. The result lists Core Web Vitals and insight set IDs; drill in with `performance_analyze_insight` (LCP breakdown, render-blocking requests, layout shift culprits, long tasks, third parties, document latency).
 - **Throttle like a real user:** `emulate` with `networkConditions: "Fast 3G"` (or Slow 4G) and `cpuThrottlingRate: 4`. Lab numbers on a fast desktop hide most problems.

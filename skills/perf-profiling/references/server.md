@@ -1,5 +1,7 @@
 # Servers: load, databases, continuous profiling
 
+Deep dives (`tools/<slug>.md`): `load-generators`, `db-query-profiling`, `continuous-profiling`.
+
 **Only load-test targets you own and are allowed to stress** (local, dedicated staging). Never production or shared services without explicit permission: a load test is indistinguishable from a DoS.
 
 ## Load generators

@@ -1,5 +1,7 @@
 # Android
 
+Deep dives (`tools/<slug>.md`): `perfetto-recording`, `trace-processor`, `android-benchmark`, `simpleperf`, `android-dumpsys`, `compose-performance`, `android-studio-profiler`.
+
 Measure a release (or `profileable`) build on a physical device; emulators distort CPU, GPU and power. Keep the R8 `mapping.txt` of the measured build to deobfuscate stacks. Add `<profileable android:shell="true"/>` to the manifest of a release build to profile it without making it debuggable.
 
 ## Quick numbers (adb, no setup)
