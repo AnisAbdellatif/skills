@@ -9,7 +9,7 @@ Legend: ✓ works · ~ partial (see note) · – no. "Target" = where the profil
 |---|---|---|---|---|---|---|---|
 | samply | ✓ | ✓ | ✓ | – | – | one sampling profiler for all three desktops; Windows needs admin (ETW) | `samply` |
 | Tracy | ✓ | ✓ | ✓ | ✓ | ~ | instrumentation zones plus sampling; best for games and real-time loops | `tracy` |
-| Intel VTune | ✓ | ~ | ✓ | ~ | – | macOS only as a viewer/remote host; Android by remote collection; full hardware analysis on Intel CPUs only | `vtune` |
+| Intel VTune | ✓ | – | ✓ | – | – | x86-64 only; full hardware analysis on Intel CPUs; macOS/Android not supported in current releases | `vtune` |
 | AMD uProf | ✓ | – | ✓ | – | – | hardware counters and IBS on AMD CPUs | `amd-uprof` |
 | hyperfine | ✓ | ✓ | ✓ | – | – | whole-command timing; peak RSS metric not on Windows | `hyperfine` |
 | Flamegraph tooling (inferno, speedscope) | ✓ | ✓ | ✓ | (viewer) | (viewer) | renders folded stacks from any profiler | `flamegraphs` |
