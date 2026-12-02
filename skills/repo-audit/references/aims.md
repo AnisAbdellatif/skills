@@ -35,7 +35,8 @@ A finding needs a concrete trigger and a concrete consequence: wrong output, a c
 - **Triage:** `--aim performance`: loops on hot paths, IO, process spawning, timers, rendering, allocation-heavy code.
 - **Hunt line:** `Hunt performance defects. For each: the path and how often it runs, the cost per run, the realistic scale, the user-visible effect, and the measurement that would confirm it.`
 - **Lenses:** P1–P6, plus L6.1–L6.2.
-- **Baseline:** existing benchmarks (`cargo bench`, JMH, macrobenchmark), a release build, and a short profile if one is cheap to get (`perf`, Instruments, Android Studio profiler, `--timings`). Record numbers with their units.
+- **Baseline:** follow the `perf-profiling` skill: run its `detect.py` on the snapshot, then the existing benchmarks, a release build, and one short profile of the main flow with an installed tool it lists. Record numbers with units, run count and the capture contract. If the skill isn't installed, use existing benchmarks and a release build only.
+- **Evidence:** label each finding `measured` (numbers in perf-profiling's reporting format) or `static, unmeasured`. Verifiers name the measurement and tool (from perf-profiling) that would confirm an unmeasured finding.
 - **Severity:** user-visible impact at realistic scale.
   - high: freezes, battery drain or unbounded growth;
   - med: measurable slowness on common paths;
