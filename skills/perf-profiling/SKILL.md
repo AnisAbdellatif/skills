@@ -10,7 +10,7 @@ Measure first, then change one thing, then measure again under the same conditio
 `S` is this skill's directory. Read `S/references/method.md` before the first measurement, then only the tool file for the platform you profile.
 
 ## Pick the tool
-Run `python3 S/scripts/detect.py <repo>`: it lists the stacks it recognises, the tools that fit them, and which are installed. Never install a tool, change kernel settings (`perf_event_paranoid`), or run `sudo` without asking.
+Run `python3 S/scripts/detect.py <repo>`: it lists the stacks it recognises, the tools that fit them, the portable tools for any host, and which are installed. If the project ships to several platforms or uses a cross-platform framework (Flutter, React Native, Electron, Tauri), read `S/references/cross-platform.md` first: profile shared code with one portable tool everywhere, and only the platform-specific layer with native tools. Never install a tool, change kernel settings (`perf_event_paranoid`), or run `sudo` without asking.
 
 | Symptom | First tool (cheap, broad) | Then (deep, narrow) | Reference |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Run `python3 S/scripts/detect.py <repo>`: it lists the stacks it recognises, the
 | Binary or bundle too big | `cargo bloat`, bundle analyzer, APK Analyzer | `cargo llvm-lines`, R8 mapping | native, web, android |
 | Build slow | `cargo build --timings`, Gradle `--scan`/`--profile` | — | native, android |
 
-References: `native.md` (Linux, Rust, Go, Python, JVM, .NET, C/C++), `apple.md`, `android.md`, `windows.md`, `web.md` (browser and Node), `server.md` (load, databases, continuous profiling). Each platform file is the overview; the tool you actually run has a deep dive in `references/tools/<slug>.md` (how it works, lesser-known features, headless use, gotchas). Read the tool file before running the tool — the non-obvious features (off-CPU modes, diff views, SQL/query APIs, compact exports) are usually what makes the measurement conclusive.
+References: `native.md` (Linux, Rust, Go, Python, JVM, .NET, C/C++), `apple.md`, `android.md`, `windows.md`, `web.md` (browser and Node), `server.md` (load, databases, continuous profiling), `cross-platform.md` (support matrix, frameworks, GPU). Each platform file is the overview; the tool you actually run has a deep dive in `references/tools/<slug>.md` (how it works, lesser-known features, headless use, gotchas). Read the tool file before running the tool — the non-obvious features (off-CPU modes, diff views, SQL/query APIs, compact exports) are usually what makes the measurement conclusive.
 
 ## Workflow
 1. **Pin the question.** One flow with a start and stop boundary ("cold start to first frame", "import a 50 MB backup"), not "the app".
