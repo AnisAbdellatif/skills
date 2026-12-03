@@ -12,6 +12,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 | `release-pipeline` | tag-driven beta/stable release pipelines: dev/main model, plan job, dry runs, preflight + failure log, registry pre-releases, signing, auto-update channels |
 | `sdk-scaffold` | new multi-language SDK (Rust core + JS/wasm, Python, Dart, Elixir, CI, release pipeline, Pages API site) from the `sdk-template` copier template; also template updates and adoption |
 | `repo-audit` | multi-agent whole-repo audit (correctness, security, performance, UI/UX + a11y, maintainability): sharded review with an enforced per-file coverage manifest (re-review until every file is proven read), bug-class lens passes, parity pass, cross-model verification, optional parallel worktree fixes |
+| `perf-profiling` | performance measurement method and per-platform profiler catalogue (Linux/native, Rust, Go, Python, JVM, .NET, web/Node, Android, Apple, Windows, servers): which tool for which symptom, commands, reading output, traps; `detect.py` lists fitting tools and which are installed; cross-platform support matrix; 56 per-tool deep dives (internals, lesser-known features, headless use) |
 
 ## Install
 ```
@@ -23,6 +24,7 @@ npx skills add AnisAbdellatif/skills --skill avdslim -g -y
 npx skills add AnisAbdellatif/skills --skill site-api-client -g -y
 npx skills add AnisAbdellatif/skills --skill sdk-scaffold -g -y
 npx skills add AnisAbdellatif/skills --skill repo-audit -g -y
+npx skills add AnisAbdellatif/skills --skill perf-profiling -g -y
 ```
 CV skills (all 10 together, they call each other): `npx skills add AnisAbdellatif/skills --skill apply --skill cv-design --skill master-profile-builder --skill job-eligibility-assessor --skill resume-tailor --skill resume-bullet-writer --skill resume-ats-optimizer --skill cover-letter-generator --skill linkedin-profile-optimizer --skill web-to-markdown -g -y`.
 Or symlink: `ln -s "$PWD/skills/typst" ~/.claude/skills/typst`.
