@@ -35,7 +35,7 @@ Legend: ✓ works · ~ partial (see note) · – no. "Target" = where the profil
 |---|---|---|---|
 | Flutter | Android, iOS, macOS, Linux, Windows (web: use Chrome DevTools, DevTools perf views don't support it) | Flutter DevTools (profile mode), `integration_test` timeline summaries | `flutter-devtools` |
 | React Native | Android, iOS | React Native DevTools, Hermes sampling profiler, Flashlight (Android only), Reassure (host-side, Jest) | `react-native-profiling` |
-| Electron / Tauri | Linux, macOS, Windows (Tauri 2 also mobile) | Chrome DevTools / `contentTracing` (Electron); webview inspectors plus samply on the Rust side (Tauri) | `electron-tauri` |
+| Electron / Tauri | Linux, macOS, Windows (Tauri 2 also mobile) | Chrome DevTools / `contentTracing` (Electron); webview inspectors, samply and `tracing` spans on the Rust side, IPC transport choice, WebView2 ETW (Tauri) | `electron-tauri` |
 | Kotlin Multiplatform, .NET MAUI, native shared core (Rust/C++) | all | profile the shared core with the portable tools above, the UI layer with each OS's native tool | — |
 
 ## Web and servers
