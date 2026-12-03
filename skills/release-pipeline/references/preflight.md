@@ -27,6 +27,7 @@
 | `mypy --strict` failed | `dict`/`list` need type arguments; tests import names from the module that exports them. |
 | `gh workflow run release.yml` returned 404 | `workflow_dispatch` needs the workflow file on the default branch. |
 | Node 20 deprecation warnings on every run | Use current action majors. |
+| Deprecated or EOL runtime/runner/action used (Node 20, retired runner image) | Before any run, check Node, runner image, action majors and tool versions against their current supported releases; pin them; fix every deprecation warning in the dry-run log. |
 | JS: unbound `window.fetch` threw "Illegal invocation" | Wrap it: `(...a) => globalThis.fetch(...a)`. |
 
 Traps others paid for (from open-source projects; add the ones that apply):

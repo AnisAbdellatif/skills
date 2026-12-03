@@ -35,7 +35,12 @@ and fill in the build steps for the stack. Principles behind it:
 - Never replace a file already on a release (`templates/scripts/upload-release-assets.sh`):
   checksums published elsewhere may name it. Keep existing, fail on differing bytes.
 - Use current action majors (`checkout@v7`, `upload-artifact@v7`,
-  `download-artifact@v8`); older ones warn about Node 20.
+  `download-artifact@v8`); older ones warn about Node 20. Check the latest majors
+  before copying them: the versions here go stale.
+- No deprecated or end-of-life tooling: Node on a current/LTS line (never 20 or older),
+  runner images and toolchains that are not being retired, no deprecated CLI flags.
+  Pin versions explicitly (`node-version`, runner image) and read the dry-run logs for
+  deprecation warnings; treat each as a failure to fix, not noise.
 - `workflow_dispatch` returns 404 until `release.yml` exists on the default
   branch, so the first dry run needs the workflow on `main` (ask first).
 
