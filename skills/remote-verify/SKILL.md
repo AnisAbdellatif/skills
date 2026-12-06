@@ -18,7 +18,7 @@ Output streams back and the exit code is the command's.
 - `linux`: deskbox image (devbox + Flutter + GTK/libsecret; Rust, Python, Node, Dart, Elixir). Docs: `~/dev/dev-setup/docker/deskbox/README.md`.
 - `linux-gui`: same, under Xvfb (1920x1080, software OpenGL) with D-Bus and an unlocked keyring. Rendering is llvmpipe: no hardware video decode, no GPU performance numbers.
 - `windows`: the `deskbox-win` VM (Tiny11, helper, MSVC/Rust/Flutter/node/python toolchain). The synced tree is shipped into the guest at `C:\build\<repo>-<branch>\` (build output persists there; files deleted locally are not deleted in the guest) and the command runs there as the logged-in user, e.g. `remote-verify.sh windows cargo test`. guestpilot's Python suite runs there too (292 pass; 74 tests that run guest-side POSIX scripts locally or need AF_UNIX skip with a reason). Needs the guestpilot checkout (`GUESTPILOT_DIR`, default `~/dev/guestpilot`) with `scripts/deskbox-win.sh`. VM runs are serialized by `~/build/.vm.lock` on the server (one VM at a time; the host has 15 GB RAM); wrap any other VM use in `flock ~/build/.vm.lock`. Artifacts stay in the guest.
-- `linux-vm`, `linux-vm-gui`: the `deskbox-vm` libvirt VM (Debian desktop, same toolchain, real kernel/systemd/desktop) instead of the container. The tree is tarred into `~/build/<repo>-<branch>/` in the guest (build output persists; local deletions are not mirrored) and the command runs there in a login shell. `-gui` runs it on the autologin desktop (`DISPLAY=:0`). Starts the VM if it is off. Takes `~/build/.vm.lock` like `windows`, so one VM runs at a time. Artifacts stay in the guest.
+- `linux-vm`, `linux-vm-gui`: the `deskbox-vm` libvirt VM (Debian desktop, same toolchain, real kernel/systemd/desktop) instead of the container. The tree is tarred into `~/build/<repo>-<branch>/` in the guest (build output persists; stale synced files are pruned) and the command runs there in a login shell. `-gui` runs it on the autologin desktop (`DISPLAY=:0`). Starts the VM if it is off. Takes `~/build/.vm.lock` like `windows`, so one VM runs at a time. Artifacts stay in the guest.
 - `macos`: run locally (exits 3).
 
 ## What it does
@@ -26,6 +26,7 @@ Output streams back and the exit code is the command's.
 - Also syncs sibling path dependencies (`path: ../x` in `pubspec.yaml`/`pubspec_overrides.yaml`, `path = "../x"` in `Cargo.toml`), from beside the repo or, for a worktree, beside the main checkout. Add others with `--with ../dir`.
 - Each branch gets its own directory, so its `build/` cache persists between runs (the first Flutter build is slow: fjs/kicksdk compile from Rust). Runs on the same branch are serialized with `flock`.
 - Results stay on the server. To fetch an artifact: `rsync ts-homeserver:build/<repo>-<branch>/<repo>/<path> .`. Free space with `ssh ts-homeserver rm -rf build/<repo>-<branch>`.
+- Clean build directories older than N days (default 14) on the server, Linux VM, and Windows VM with `remote-verify.sh clean [days]`.
 
 ## Rules
 - Project rules still apply: a repo that forbids agent-run test campaigns or screenshots (Viewmux's AGENTS.md) forbids them on the server too unless it says otherwise.
