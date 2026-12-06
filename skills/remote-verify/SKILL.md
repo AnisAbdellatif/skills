@@ -1,6 +1,6 @@
 ---
 name: remote-verify
-description: Run builds, tests or lint for a target OS (Linux now; Windows once its VM exists) on the build server (`ts-homeserver`) instead of this Mac. Use for Linux desktop/Flutter builds, headless GUI tests, or to keep heavy builds off the laptop's battery. macOS builds stay local.
+description: Run builds, tests or lint for a target OS (Linux and Windows) on the build server (`ts-homeserver`) instead of this Mac. Use for Linux desktop/Flutter builds, headless GUI tests, or to keep heavy builds off the laptop's battery. macOS builds stay local.
 ---
 
 # Build and test on the build server
@@ -17,7 +17,7 @@ Output streams back and the exit code is the command's.
 ## Targets
 - `linux`: deskbox image (devbox + Flutter + GTK/libsecret; Rust, Python, Node, Dart, Elixir). Docs: `~/dev/dev-setup/docker/deskbox/README.md`.
 - `linux-gui`: same, under Xvfb (1920x1080, software OpenGL) with D-Bus and an unlocked keyring. Rendering is llvmpipe: no hardware video decode, no GPU performance numbers.
-- `windows`: not available yet (exits 3).
+- `windows`: the `deskbox-win` VM (Tiny11, helper, MSVC/Rust/Flutter/node/python toolchain). The synced tree is shipped into the guest at `C:\build\<repo>-<branch>\` (build output persists there; files deleted locally are not deleted in the guest) and the command runs there as the logged-in user, e.g. `remote-verify.sh windows cargo test`. Needs the guestpilot checkout (`GUESTPILOT_DIR`, default `~/dev/guestpilot`) with `scripts/deskbox-win.sh`. VM runs are serialized by `~/build/.vm.lock` on the server (one VM at a time; the host has 15 GB RAM); wrap any other VM use in `flock ~/build/.vm.lock`. Artifacts stay in the guest.
 - `macos`: run locally (exits 3).
 
 ## What it does

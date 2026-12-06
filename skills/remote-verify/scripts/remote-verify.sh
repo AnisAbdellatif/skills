@@ -23,7 +23,7 @@ case $target in
   linux) mode=run ;;
   linux-gui) mode=gui ;;
   macos) echo "remote-verify: macOS builds run on this Mac; run the command locally." >&2; exit 3 ;;
-  windows) echo "remote-verify: no Windows build VM on $HOST yet." >&2; exit 3 ;;
+  windows) mode=windows ;;
   *) usage ;;
 esac
 
@@ -59,7 +59,7 @@ sync() { # local dir -> remote dir. No --delete: a manifest of what was sent las
 }
 
 # shellcheck disable=SC2029 # $remote is meant to expand locally
-ssh "$HOST" "mkdir -p ~/$remote && test -x ~/dev/dev-setup/scripts/deskbox.sh" \
+ssh "$HOST" "mkdir -p ~/$remote && { [ $mode = windows ] || test -x ~/dev/dev-setup/scripts/deskbox.sh; }" \
   || { echo "remote-verify: $HOST lacks ~/dev/dev-setup/scripts/deskbox.sh (sync dev-setup there)" >&2; exit 4; }
 sync "$root" "$remote/$name"
 for d in $deps "${withs[@]+"${withs[@]}"}"; do
@@ -71,6 +71,13 @@ for d in $deps "${withs[@]+"${withs[@]}"}"; do
 done
 
 echo "remote-verify: $HOST:~/$remote/$name ($target)" >&2
+if [ "$mode" = windows ]; then
+  # The deskbox-win VM: guestpilot ships the synced tree into the guest and runs the command there. It takes
+  # ~/build/.vm.lock, so only one VM runs at a time (that lock also serializes runs on the same branch).
+  gp=${GUESTPILOT_DIR:-$HOME/dev/guestpilot}
+  [ -x "$gp/scripts/deskbox-win.sh" ] || { echo "remote-verify: $gp/scripts/deskbox-win.sh missing (set GUESTPILOT_DIR)" >&2; exit 4; }
+  LIBVIRT_DEFAULT_URI=qemu+ssh://$HOST/system DESKBOX_WIN_HOST=$HOST exec "$gp/scripts/deskbox-win.sh" run "$slug" "$name" -- "$@"
+fi
 # shellcheck disable=SC2029 # the command is quoted with %q for the remote shell
 # flock: two agents on the same branch run one after the other instead of clobbering build/.
 # DESKBOX_OWNER: the container runs as root; its output is handed back to the server's user.
