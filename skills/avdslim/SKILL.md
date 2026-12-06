@@ -1,6 +1,6 @@
 ---
 name: avdslim
-description: Slim and speed up Android emulators (AVD) with avdslim. Use when an emulator eats RAM/CPU, boots slowly, won't boot, or shows a black screen; for instant golden-snapshot boots, low-RAM/headless AVDs, Studio/Flutter launches, or re-enabling disabled features. Triggers: avdslim, AVD, Android emulator RAM, emulator slow, emulator won't boot, qemu-system, lavapipe, lowram, golden snapshot, ps16k.
+description: "Slim and speed up Android emulators (AVD) with avdslim. Use when an emulator eats RAM/CPU, boots slowly, won't boot, or shows a black screen; for instant golden-snapshot boots, low-RAM/headless AVDs, Studio/Flutter launches, or re-enabling disabled features. Triggers: avdslim, AVD, Android emulator RAM, emulator slow, emulator won't boot, qemu-system, lavapipe, lowram, golden snapshot, ps16k."
 ---
 # avdslim
 Zero-dependency Go CLI that cuts emulator host RAM (~8.5 GB to ~2.5 GB on Apple silicon) and idle CPU. It passes `-lowram` and `-gpu host`, tunes the AVD `config.ini`, disables ~45 bloat packages in the guest, and can bake a golden snapshot for ~1.5 s boots. Everything it changes in the guest is reversible with `avdslim off`.

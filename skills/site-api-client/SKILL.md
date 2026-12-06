@@ -1,6 +1,6 @@
 ---
 name: site-api-client
-description: Turn a website's private web API into a maintainable client layer inside an app (extension, SPA, CLI) that reuses the user's own session: discover endpoints, replay them, handle auth tokens, rotating IDs and shape drift, paginate, and normalize raw payloads into stable app types. Use when building or fixing something that calls a site's undocumented API (Instagram and other Relay/GraphQL sites included), when an endpoint suddenly returns 200 without data, or after recording traffic with derive-client. Complements derive-client (recording and endpoint discovery), which this skill does not repeat.
+description: "Turn a website's private web API into a maintainable client layer inside an app (extension, SPA, CLI) that reuses the user's own session: discover endpoints, replay them, handle auth tokens, rotating IDs and shape drift, paginate, and normalize raw payloads into stable app types. Use when building or fixing something that calls a site's undocumented API (Instagram and other Relay/GraphQL sites included), when an endpoint suddenly returns 200 without data, or after recording traffic with derive-client. Complements derive-client (recording and endpoint discovery), which this skill does not repeat."
 ---
 
 # Site API client layer

@@ -1,6 +1,6 @@
 ---
 name: release-pipeline
-description: Set up, extend, audit, run, or debug a tag-driven beta/stable release pipeline in GitHub for any stack (Rust, Python, Node, Go, Flutter, Electron, Tauri, mobile): dev/main branches, plan-gated release.yml, dry runs, preflight checklists, registry publishing (npm, PyPI, crates.io, hex, pub.dev, Go, GitHub Releases, app stores), desktop/mobile builds, signing/notarization, and auto-update channels (Sparkle, electron-updater, Tauri, appcasts). Trigger on release workflows, version bumping, tagging, "cut a release", "ship a beta", CHANGELOG scripts, app signing, update channels, or failed release runs.
+description: "Set up, extend, audit, run, or debug a tag-driven beta/stable release pipeline in GitHub for any stack (Rust, Python, Node, Go, Flutter, Electron, Tauri, mobile): dev/main branches, plan-gated release.yml, dry runs, preflight checklists, registry publishing (npm, PyPI, crates.io, hex, pub.dev, Go, GitHub Releases, app stores), desktop/mobile builds, signing/notarization, and auto-update channels (Sparkle, electron-updater, Tauri, appcasts). Trigger on release workflows, version bumping, tagging, \"cut a release\", \"ship a beta\", CHANGELOG scripts, app signing, update channels, or failed release runs."
 ---
 
 # Release pipeline
