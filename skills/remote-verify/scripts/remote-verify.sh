@@ -22,6 +22,8 @@ done
 case $target in
   linux) mode=run ;;
   linux-gui) mode=gui ;;
+  linux-vm) mode=vm ;;
+  linux-vm-gui) mode=vmgui ;;
   macos) echo "remote-verify: macOS builds run on this Mac; run the command locally." >&2; exit 3 ;;
   windows) mode=windows ;;
   *) usage ;;
@@ -59,7 +61,7 @@ sync() { # local dir -> remote dir. No --delete: a manifest of what was sent las
 }
 
 # shellcheck disable=SC2029 # $remote is meant to expand locally
-ssh "$HOST" "mkdir -p ~/$remote && { [ $mode = windows ] || test -x ~/dev/dev-setup/scripts/deskbox.sh; }" \
+ssh "$HOST" "mkdir -p ~/$remote && { case $mode in windows|vm|vmgui) true ;; *) test -x ~/dev/dev-setup/scripts/deskbox.sh ;; esac; }" \
   || { echo "remote-verify: $HOST lacks ~/dev/dev-setup/scripts/deskbox.sh (sync dev-setup there)" >&2; exit 4; }
 sync "$root" "$remote/$name"
 for d in $deps "${withs[@]+"${withs[@]}"}"; do
@@ -77,6 +79,33 @@ if [ "$mode" = windows ]; then
   gp=${GUESTPILOT_DIR:-$HOME/dev/guestpilot}
   [ -x "$gp/scripts/deskbox-win.sh" ] || { echo "remote-verify: $gp/scripts/deskbox-win.sh missing (set GUESTPILOT_DIR)" >&2; exit 4; }
   LIBVIRT_DEFAULT_URI=qemu+ssh://$HOST/system DESKBOX_WIN_HOST=$HOST exec "$gp/scripts/deskbox-win.sh" run "$slug" "$name" -- "$@"
+fi
+if [ "$mode" = vm ] || [ "$mode" = vmgui ]; then
+  # The deskbox-vm VM: the server takes ~/build/.vm.lock (one VM at a time), starts the VM, tars the synced tree
+  # into it over ssh and runs the command there in a login shell (toolchain on PATH). vmgui: on the autologin desktop.
+  gui=0; [ "$mode" = vmgui ] && gui=1
+  # shellcheck disable=SC2029
+  exec ssh "$HOST" "bash -s -- $(printf '%q ' "$slug" "$name" "$gui" "$(printf '%q ' "$@")")" <<'EOS'
+set -euo pipefail
+slug=$1; name=$2; gui=$3; cmd=$4
+mkdir -p ~/build; exec 8>>~/build/.vm.lock
+echo "waiting for the VM lock..." >&2; flock 8
+export LIBVIRT_DEFAULT_URI=qemu:///system
+vm=deskbox-vm
+virsh domstate $vm | grep -q running || virsh start $vm >/dev/null
+SSH="ssh -i $HOME/.ssh/deskbox-vm -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=5"
+ip=
+for _ in $(seq 60); do
+  ip=$(virsh domifaddr $vm --source agent 2>/dev/null | awk '/ipv4/ && $4 !~ /^127\./ {sub("/.*","",$4); print $4; exit}')
+  [ -n "$ip" ] && $SSH dev@$ip true </dev/null 2>/dev/null && break; ip=; sleep 5
+done
+[ -n "$ip" ] || { echo "deskbox-vm did not come up" >&2; exit 1; }
+cd ~/build/$slug
+for m in */.rv-files; do p=${m%.rv-files}; sed "s#^#$p#" "$m"; done | tar -cf - -T - \
+  | $SSH dev@$ip "mkdir -p build/$slug && tar -xf - -C build/$slug"
+env=; [ "$gui" = 1 ] && env="DISPLAY=:0 XAUTHORITY=/home/dev/.Xauthority "
+$SSH dev@$ip "cd build/$slug/$name && exec env ${env}bash -lc $(printf %q "$cmd")" </dev/null
+EOS
 fi
 # shellcheck disable=SC2029 # the command is quoted with %q for the remote shell
 # flock: two agents on the same branch run one after the other instead of clobbering build/.
