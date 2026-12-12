@@ -166,16 +166,16 @@ def _story(c, st):
         Paragraph(c["summary"], st["body"]),
     ]
 
-    story += _section("Professional Experience", st)
+    story += _section(c.get("section_titles", {}).get("experience", "Professional Experience"), st)
     story += [_job_block(j, st) for j in c["experience"]]
 
     if c.get("projects"):
-        story += _section("Projects", st)
+        story += _section(c.get("section_titles", {}).get("projects", "Projects"), st)
         for p in c["projects"]:
             story.append(_bullet(
-                f'<a href="{p["url"]}" color="{LINK}"><b>{p["name"]}</b></a>: {p["description"]}', st))
+                (f'<a href="{p["url"]}" color="{LINK}"><b>{p["name"]}</b></a>' if p.get("url") else f'<b>{p["name"]}</b>') + f': {p["description"]}', st))
 
-    story += _section("Education", st)
+    story += _section(c.get("section_titles", {}).get("education", "Education"), st)
     for e in c["education"]:
         story.append(Paragraph(e["degree"], st["edu"]))
         story.append(Paragraph(f'{e["school"]} | {e["dates"]}', st["school"]))
@@ -183,15 +183,15 @@ def _story(c, st):
             story.append(_bullet(e["details"], st))
         story.append(Spacer(1, 1.5 * mm * k))
 
-    story += _section("Skills", st)
+    story += _section(c.get("section_titles", {}).get("skills", "Skills"), st)
     story += [_bullet(f'<b>{s["label"]}:</b> {s["value"]}', st) for s in c["skills"]]
 
     if c.get("certifications"):
-        story += _section("Certifications", st)
+        story += _section(c.get("section_titles", {}).get("certifications", "Certifications"), st)
         story += [_bullet(x, st) for x in c["certifications"]]
 
     if c.get("languages"):
-        story += _section("Languages", st)
+        story += _section(c.get("section_titles", {}).get("languages", "Languages"), st)
         story.append(Paragraph(c["languages"], st["body"]))
     return story
 
