@@ -3,8 +3,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 
 | skill | what |
 |---|---|
-| `typst` | write, debug, compile and package [Typst](https://typst.app) documents (verified against Typst 0.15.1) |
-| `d2` | write, style and render [D2](https://d2lang.com) diagrams |
+| `stack-catalog` | per-change store of recent language/framework changes (Next.js, Rust, typst, d2, ...) refreshed from Context7 + GitHub releases, queried by version; needs node >= 22.13, `gh`, python3 >= 3.11 |
 | `model-chooser` | selects the most appropriate AI model and reasoning effort for subagent tasks |
 | `avdslim` | slim and speed up Android emulators with the [avdslim](https://github.com/kdbhalala/avdslim) CLI: low RAM/CPU launches, golden-snapshot instant boots, Android Studio shim, enable/disable features, repair |
 | `site-api-client` | keep a private website API working inside an app: rotating GraphQL doc_ids, token refresh, REST/GraphQL fallbacks, cursor paging, defensive normalizers (pairs with `derive-client` for recording) |
@@ -16,8 +15,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 
 ## Install
 ```
-npx skills add AnisAbdellatif/skills --skill typst -g -y
-npx skills add AnisAbdellatif/skills --skill d2 -g -y
+npx skills add AnisAbdellatif/skills --skill stack-catalog -g -y
 npx skills add AnisAbdellatif/skills --skill model-chooser -g -y
 npx skills add AnisAbdellatif/skills --skill release-pipeline -g -y
 npx skills add AnisAbdellatif/skills --skill avdslim -g -y
@@ -27,9 +25,9 @@ npx skills add AnisAbdellatif/skills --skill repo-audit -g -y
 npx skills add AnisAbdellatif/skills --skill perf-profiling -g -y
 ```
 CV skills (all 10 together, they call each other): `npx skills add AnisAbdellatif/skills --skill apply --skill cv-design --skill master-profile-builder --skill job-eligibility-assessor --skill resume-tailor --skill resume-bullet-writer --skill resume-ats-optimizer --skill cover-letter-generator --skill linkedin-profile-optimizer --skill web-to-markdown -g -y`.
-Or symlink: `ln -s "$PWD/skills/typst" ~/.claude/skills/typst`.
+Or symlink: `ln -s "$PWD/skills/<name>" ~/.claude/skills/<name>`.
 
-Binaries needed to compile/render: `brew install typst d2`. The `avdslim` skill needs the CLI: `brew tap kdbhalala/avdslim https://github.com/kdbhalala/avdslim.git && brew install avdslim`.
+The `avdslim` skill needs the CLI: `brew tap kdbhalala/avdslim https://github.com/kdbhalala/avdslim.git && brew install avdslim`.
 
 The CV skills need `pip install reportlab pillow markdownify beautifulsoup4`; user data (`master-profile.md`, `output/`) lives in the user's own CV folder, never in this repo.
 

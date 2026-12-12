@@ -1,0 +1,12 @@
+---
+id: next-analyze
+tech: nextjs
+kind: added
+since: 16.1
+until: 
+supersedes:
+source: https://github.com/vercel/next.js/releases/tag/v16.1.0
+verified_on: 2026-12-06
+---
+`next analyze`: built-in bundle analyzer for Turbopack (#85915).
+From the release-note PR title only; behaviour beyond the title not verified.
