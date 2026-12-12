@@ -1,13 +1,25 @@
 ---
-name: repo-audit
-description: Multi-agent whole-repository audit with enforced file coverage, aimed at correctness (default), security, performance, UI/UX and accessibility, or maintainability (one or several aims). Risk-triages and shards the repo, has reviewer subagents (optionally several models) report a per-file coverage manifest and re-review missing or changed files until every file is proven reviewed, runs bug-class lens passes whose checklist items must each be proven found or cleared, a platform-parity pass, and cross-model verification where dismissals need counter-evidence (plus "why did you miss it" analysis). Can optionally fix findings in parallel worktrees with cross-model fix review and an integration merge. Use for "audit the whole repo", "security/performance/accessibility audit of the codebase", "have several models review the project", "find bugs across the codebase", "cross-check reviewers", or a full-coverage review. Not for reviewing a single diff or PR (use code-review) or for a security-only audit (use security-audit).
+name: audit-council
+description: "Multi-agent, multi-model audit council for a scope the user names: a commit, commit range, PR, branch diff, uncommitted changes, specific paths or a feature (the whole repo only when asked). Aimed at correctness (default), security, performance, UI/UX and accessibility, or maintainability. Risk-triages and shards the scoped files, has reviewer subagents (optionally several models) report a per-file coverage manifest and re-review until every scoped file is proven reviewed, runs bug-class lens passes whose items must each be proven found or cleared, a platform-parity pass, and cross-model verification where dismissals need counter-evidence. Can optionally fix findings in parallel worktrees. Use for \"audit this commit\", \"audit this PR\", \"audit src/auth\", \"have several models review this change\", \"security audit of this branch\". Not for a quick single-diff review (use code-review) or a security-only audit (use security-audit)."
 ---
 
-# Repo audit
+# Audit council
 
 The audit's recall depends on **which files and bug classes get covered**, not on which model reads them. In the run this skill comes from, two strong models overlapped on only about 4 of 34 findings. Every miss they admitted to was a file they never opened or a bug class they never considered. So the skill requires proof of coverage for files and for checklist items, and keeps each agent narrowly focused.
 
 Read `references/aims.md` (what each aim changes), `references/prompts.md` (templates, standard blocks, context rules) and `references/lenses.md` (checklists with item IDs) before spawning anything. Use `model-chooser` for each subagent. When the user names models, use them. `S` is this skill's directory.
+
+## Scope: audit only what the user names
+Take the target from the request; never default to the whole repo. If no target is stated, ask once (commit? PR? branch? paths?). Only audit everything when the user says so ("whole repo", "full audit").
+| Request | Scope files (`$AUDIT/scope.txt`, one path per line) | Also write |
+|---|---|---|
+| commit `<sha>` / range `a..b` | `git diff --name-only --diff-filter=d <range>` (a commit: `<sha>^..<sha>`) | `$AUDIT/scope.diff` |
+| PR `<n>` | `gh pr diff <n> --name-only`, snapshot at the PR head (`gh pr checkout` in a scratch worktree) | `$AUDIT/scope.diff` from `gh pr diff <n>` |
+| branch | `git diff --name-only --diff-filter=d <base>...<branch>` | `$AUDIT/scope.diff` |
+| uncommitted | `git diff --name-only HEAD` | `$AUDIT/scope.diff` |
+| paths / feature | the files under the given paths, or those you find by tracing the feature | none |
+| whole repo | omit `--only` | none |
+For diff scopes the shard reviewer starts from `scope.diff`, then reads the full changed files and what they call or are called by (callers, tests, config). Findings must be in, or caused by, the scoped change. Lens passes and the parity pass also stay on scope: they trace connected code but only report issues the scope touches or introduces. Pre-existing bugs found on the way go in a separate `Out of scope` list. If the scope is tiny (a few files), use lite mode.
 
 ## Rules that hold in every phase
 - **No false clean.** An agent that errors, times out or returns no artifact means "not covered", never "0 findings". While any file, item or verification is open, the report's first line is `Audit incomplete:` followed by what is open. Never write "complete", "full coverage" or "clean" otherwise.
@@ -17,17 +29,17 @@ Read `references/aims.md` (what each aim changes), `references/prompts.md` (temp
 - **Context partitioning.** Reviewers see only the code, the baseline and the invariants. Prior findings go only to verifiers and the parity agent (see prompts.md).
 
 ## Modes
-- **full**: snapshot and baseline, then shards with the coverage loop, then lenses, then parity, then cross-verify. Optionally fix afterwards.
-- **lite**: snapshot and baseline, then all lenses, then parity. No shards, no cross-verify. It's cheaper and still catches the cross-cutting classes.
+- **full**: scope, snapshot and baseline, then shards with the coverage loop, then lenses, then parity, then cross-verify. Optionally fix afterwards.
+- **lite**: scope, snapshot and baseline, then all lenses, then parity. No shards, no cross-verify. It's cheaper and still catches the cross-cutting classes.
 
-State the expected agent count before starting. A full run on a mid-size repo is about 15–25 agents.
+State the expected agent count before starting. A full run on a whole mid-size repo is about 15–25 agents; a commit or PR is far fewer.
 
 ## Phase 0: setup
 0. **Aim:** take it from the request. "Security audit" means `security`; "is it fast" means `performance`; "accessibility" or "UX" means `ui`. With no aim stated, use `correctness`. Several aims are allowed. The aim selects the triage profile, the hunt line, the lens sets, the baseline tools and the severity rubric, all listed in aims.md. Write the aim and that selection in the report header.
 1. **Audit dir:** `AUDIT=/tmp/audit-<repo>-<date>`. Findings, manifests and logs go there, never into the repo.
-2. **Pinned snapshot:** `git -C <repo> worktree add --detach $AUDIT/src <sha>`. Review `$AUDIT/src` (the `SNAPSHOT`) so concurrent work can't shift the code under the reviewers. Record `<sha>` in the report. If the user wants their uncommitted work audited, commit it to a scratch branch first, or audit the live tree and accept that STALE files will need re-review.
+2. **Pinned snapshot:** `git -C <repo> worktree add --detach $AUDIT/src <sha>` (the scope's head commit). Write `scope.txt`/`scope.diff` per the Scope section. Review `$AUDIT/src` (the `SNAPSHOT`) so concurrent work can't shift the code under the reviewers. Record `<sha>` in the report. If the user wants their uncommitted work audited, commit it to a scratch branch first, or audit the live tree and accept that STALE files will need re-review.
 3. **Baseline:** run the project's own build, lint and test commands on the snapshot, plus the aim's baseline tools from aims.md if they are installed (never install tools unasked), using the project's container for other OSes where available. Write `$AUDIT/baseline.md` containing the commands, exit codes, failing tests and the warning counts. Check that tests actually ran (not "0 tests" or everything skipped). Note which targets couldn't be built, for example Kotlin or Swift without a toolchain. Reviewers treat failures and warnings as leads.
-4. **Shards with risk triage:** `python3 S/scripts/coverage.py plan $AUDIT/src $AUDIT --aim <aim[,aim]> [--budget 2500]`.
+4. **Shards with risk triage:** `python3 S/scripts/coverage.py plan $AUDIT/src $AUDIT --aim <aim[,aim]> [--budget 2500] [--only $AUDIT/scope.txt]` (`--only` for every scope except whole repo).
    - It writes `shards/<id>.txt` (path, sha1, risk) and `shards/index.tsv`, **sorted riskiest first**. Risk comes from path and content signals specific to the aim. For example, `security` ranks the updater, backup import, CI and entitlements high, and `ui` ranks screens and layouts high.
    - Review `high` shards first, with the strongest model available.
    - You may regroup files by component, for example one platform per shard, but every file stays in exactly one shard and each shard stays under about 3k lines. After hand edits, keep the three-column format, and re-run `plan` if paths change.
@@ -64,7 +76,7 @@ The identifier check is a cheap guard, not proof. Spot-check one `reviewed` note
 `python3 S/scripts/coverage.py summary $AUDIT/src $AUDIT` prints the coverage of every shard. It exits 0 only when everything is covered.
 
 ## Phase 2: lens passes
-For each lens in the aim's lens sets (aims.md), spawn one whole-repo agent using the Lens template. In full mode, skip lenses that clearly don't apply to the stack and say so in the report. In lite mode, run all of them. Lens passes catch the bugs no single shard can see: lock scope against resource scope, multi-process timelines, and cleanup inventories.
+For each lens in the aim's lens sets (aims.md), spawn one agent over the scope (see Scope) using the Lens template. In full mode, skip lenses that clearly don't apply to the stack and say so in the report. In lite mode, run all of them. Lens passes catch the bugs no single shard can see: lock scope against resource scope, multi-process timelines, and cleanup inventories.
 
 Every item ID must end as FOUND, CLEARED, UNPROVEN or N/A, with evidence. Check this mechanically:
 ```
@@ -89,7 +101,7 @@ With only one model available, run the verifier as a fresh instance of that mode
 5. Turn every miss reason that names a bug class into a new lens item. That edit happens in the skill repo, so propose it to the user.
 
 ## Report
-1. First line: either `Audit complete` or `Audit incomplete: <what is open>`. Then the aim(s), the snapshot SHA, and the agent and model counts.
+1. First line: either `Audit complete` or `Audit incomplete: <what is open>`. Then the scope, the aim(s), the snapshot SHA, and the agent and model counts.
 2. **Consolidated findings**, ranked in fix order. Each line has severity, file:line, the verdict (CONFIRMED / PARTIAL / MANUAL_REVIEW / unverified), the model that found it, and the model that verified it.
 3. **Improvements:** ideas that pass the materiality gate but aren't defects, kept separate from the bugs.
 4. **Per model:** what it found, its verification verdicts on the others' findings, and its miss reasons.

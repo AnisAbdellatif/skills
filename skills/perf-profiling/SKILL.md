@@ -1,6 +1,6 @@
 ---
 name: perf-profiling
-description: Catalogue and method for measuring and profiling app performance on every platform and stack - which tool fits which symptom, what it measures, the commands, how to read the output and the traps. Covers Linux/native (perf, samply, flamegraphs, heaptrack, valgrind, bpftrace), Rust, Go, Python, JVM, .NET, Node, web (Chrome DevTools MCP traces and heap snapshots, Lighthouse), Android (Perfetto, trace_processor SQL, Macrobenchmark, simpleperf, dumpsys), Apple (xctrace/Instruments, sample, leaks, MetricKit), Windows (WPR/WPA, PerfView, ETW) and servers (load generators, EXPLAIN, Pyroscope). Use when asked to profile, benchmark, find why something is slow, laggy, janky, hot, memory-hungry or battery-draining, compare before/after performance, or when a performance audit (repo-audit --aim performance) needs measurements to confirm findings.
+description: Catalogue and method for measuring and profiling app performance on every platform and stack - which tool fits which symptom, what it measures, the commands, how to read the output and the traps. Covers Linux/native (perf, samply, flamegraphs, heaptrack, valgrind, bpftrace), Rust, Go, Python, JVM, .NET, Node, web (Chrome DevTools MCP traces and heap snapshots, Lighthouse), Android (Perfetto, trace_processor SQL, Macrobenchmark, simpleperf, dumpsys), Apple (xctrace/Instruments, sample, leaks, MetricKit), Windows (WPR/WPA, PerfView, ETW) and servers (load generators, EXPLAIN, Pyroscope). Use when asked to profile, benchmark, find why something is slow, laggy, janky, hot, memory-hungry or battery-draining, compare before/after performance, or when a performance audit (audit-council --aim performance) needs measurements to confirm findings.
 ---
 
 # Performance profiling
@@ -49,8 +49,8 @@ References: `native.md` (Linux, Rust, Go, Python, JVM, .NET, C/C++), `apple.md`,
 ## Reporting
 For each result: the flow, the contract (one line), the numbers before/after with unit, run count and spread, the tool, the hot path (`file:line` or symbol), and the change. Label anything not measured as `static, unmeasured`.
 
-## Use from repo-audit
-`repo-audit --aim performance` uses this skill for its baseline and to confirm findings:
+## Use from audit-council
+`audit-council --aim performance` uses this skill for its baseline and to confirm findings:
 - The baseline step runs `detect.py` and the cheap tools for the stack (benchmarks, release build, one short profile of the main flow).
 - A performance finding is `measured` (numbers per the Reporting format) or `static, unmeasured` (the reviewer's reasoning only). Severity `high` needs a measurement or a cost that is obvious from the code (unbounded growth, a blocking call on the UI thread).
 - The verifier for a performance finding should state the measurement that would confirm it, using a tool from this skill.

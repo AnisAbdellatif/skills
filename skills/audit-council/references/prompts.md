@@ -26,6 +26,7 @@ Project invariants, if present: <SNAPSHOT>/ARCHITECTURE.md, <SNAPSHOT>/CLAUDE.md
 <standard blocks>
 Review these files for bugs and worthwhile improvements: <AUDIT>/shards/<SHARD>.txt (column 1 is the path).
 Report findings only in your files; read other files just to follow calls.
+<If diff scope:> Scope: the change in <AUDIT>/scope.diff. Read it first, then each file in full. Report only defects in or caused by that change; note pre-existing ones separately as "Out of scope".
 <HUNT LINE for the aim(s), from aims.md>
 Severity rubric: <the aim's severity rubric, from aims.md>
 Materiality: each finding needs a concrete trigger and a concrete consequence, with evidence read from the code. Taste, hypothetical scale and "could use X instead" are not findings. Put improvement ideas in a separate "Improvements" section. Label anything unverified.
@@ -51,7 +52,7 @@ Review each one fully now (re-read STALE files: they changed). Write <AUDIT>/man
 ## Lens pass
 ```
 <standard blocks>
-Scope: the whole snapshot. Hunt ONLY this bug class:
+Scope: <the whole snapshot | the files in <AUDIT>/scope.txt and the code they connect to; diff in <AUDIT>/scope.diff>. Hunt ONLY this bug class:
 <paste one L-section from lenses.md, with its item IDs>
 Grep for the patterns and follow them across files and processes.
 Close EVERY item ID as FOUND (finding IDs) / CLEARED (file:line of the guard, or the exact empty search and why it suffices) / UNPROVEN (blocker + next check) / N/A (why). "Looked, found nothing" is not CLEARED.

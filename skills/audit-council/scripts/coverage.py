@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Coverage manifests for repo-audit.
+"""Coverage manifests for audit-council.
 
-plan    <repo> <audit>  [--budget N] [--aim a,b]  risk-score files, pack shards, record a sha1 per file
+plan    <repo> <audit>  [--budget N] [--aim a,b] [--only listfile]  risk-score files (only those listed, if given), pack shards, record a sha1 per file
 check   <repo> <audit> <shard> [--round N]  report what is not yet proven reviewed; exit 1 until complete
 summary <repo> <audit>                whole-audit coverage table; exit 1 while anything is incomplete
 items   <lenses.md> <findings.md> <set>[,<set>...]  every lens item (e.g. L1, S3) closed with evidence? exit 1 if not
@@ -69,9 +69,11 @@ def sha(path):
         return "missing"
 
 
-def files(repo, aims=("correctness",)):
+def files(repo, aims=("correctness",), only=None):
     out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
     for p in sorted(out.splitlines()):
+        if only is not None and p not in only:
+            continue
         if os.path.splitext(p)[1] in SRC and not SKIP.search(p):
             full = os.path.join(repo, p)
             try:
@@ -81,10 +83,10 @@ def files(repo, aims=("correctness",)):
             yield p, len(text.splitlines()), sha(full), risk(p, text, aims)
 
 
-def plan(repo, audit, budget=2500, aims=("correctness",)):
+def plan(repo, audit, budget=2500, aims=("correctness",), only=None):
     # Pack whole directories in path order so neighbours share a shard; split only oversize dirs.
     shards, cur, size = [], [], 0
-    for f in files(repo, aims):
+    for f in files(repo, aims, only):
         if cur and size + f[1] > budget and (size >= budget // 2 or f[1] > budget):
             shards.append(cur); cur, size = [], 0
         cur.append(f); size += f[1]
@@ -210,6 +212,7 @@ def selftest():
         run("add", "-A")
         shards = plan(repo, audit, budget=11)
         assert [f[0] for s in shards for f in s] == ["a/x.rs", "a/y.rs", "src/lock.rs"], shards
+        assert [f[0] for f in files(repo, only={"a/y.rs"})] == ["a/y.rs"]
         assert open(os.path.join(audit, "shards", "index.tsv")).readline().startswith("shard-02\thigh")
         m = lambda n, body: open(os.path.join(audit, f"manifest-shard-01-r{n}.tsv"), "w").write(body)
         m(1, "a/x.rs\treviewed\tchecked `alpha`\na/y.rs\treviewed\tlooks fine\n")
@@ -242,7 +245,8 @@ if __name__ == "__main__":
         bad = [x for x in aims if x not in AIMS]
         if bad:
             sys.exit(f"unknown aim {bad}; choose from {sorted(AIMS)}")
-        plan(a[1], a[2], opt("--budget", 2500), aims)
+        only = set(open(a[a.index("--only") + 1]).read().split("\n")) - {""} if "--only" in a else None
+        plan(a[1], a[2], opt("--budget", 2500), aims, only)
     elif a[:1] == ["check"] and len(a) >= 4:
         done, n = check(a[1], a[2], a[3], opt("--round", None))
         sys.exit(0 if done == n else 1)
