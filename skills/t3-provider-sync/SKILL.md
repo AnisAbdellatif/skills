@@ -46,5 +46,6 @@ T3 Code has no sync between linked environments: each machine keeps its own `~/.
 
 ## Notes
 - Settings path: `$T3CODE_HOME/userdata/settings.json`, default `~/.t3/userdata/settings.json`; pass `--settings <path>` if T3 keeps it elsewhere.
+- Writing settings that change the provider a delegated child runs on (e.g. `claudeAgent`) makes T3 restart that provider, which kills the child mid-command with "The provider event stream closed unexpectedly". The write has usually landed: don't re-run blindly, check with a read-only `apply --dry-run` (`no changes` = done) or a `settings.json.bak.t3ps.*` from that minute.
 - A remote environment linked with `auto` access may ask the user to approve the delegated command. Tell them to watch for it.
 - Tests: `python3 -m unittest discover -s tests` from the skill folder.
