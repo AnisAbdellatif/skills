@@ -12,6 +12,7 @@ Personal [Claude Code](https://claude.com/claude-code) agent skills.
 | `sdk-scaffold` | new multi-language SDK (Rust core + JS/wasm, Python, Dart, Elixir, CI, release pipeline, Pages API site) from the `sdk-template` copier template; also template updates and adoption |
 | `audit-council` | multi-agent, multi-model audit of a scope you name (commit, PR, branch, paths; whole repo on request) (correctness, security, performance, UI/UX + a11y, maintainability): sharded review with an enforced per-file coverage manifest (re-review until every file is proven read), bug-class lens passes, parity pass, cross-model verification, optional parallel worktree fixes |
 | `perf-profiling` | performance measurement method and per-platform profiler catalogue (Linux/native, Rust, Go, Python, JVM, .NET, web/Node, Android, Apple, Windows, servers): which tool for which symptom, commands, reading output, traps; `detect.py` lists fitting tools and which are installed; cross-platform support matrix; 56 per-tool deep dives (internals, lesser-known features, headless use) |
+| `t3-provider-sync` | sync T3 Code provider settings (hidden models, model order, favorites, default models, non-secret provider config) across linked T3 environments; `sync.py` does an allowlisted extract and an atomic, backed-up merge, the agent reaches each machine through T3 delegation; python3 |
 
 ## Install
 ```
@@ -23,6 +24,7 @@ npx skills add AnisAbdellatif/skills --skill site-api-client -g -y
 npx skills add AnisAbdellatif/skills --skill sdk-scaffold -g -y
 npx skills add AnisAbdellatif/skills --skill audit-council -g -y
 npx skills add AnisAbdellatif/skills --skill perf-profiling -g -y
+npx skills add AnisAbdellatif/skills --skill t3-provider-sync -g -y
 ```
 CV skills (all 10 together, they call each other): `npx skills add AnisAbdellatif/skills --skill apply --skill cv-design --skill master-profile-builder --skill job-eligibility-assessor --skill resume-tailor --skill resume-bullet-writer --skill resume-ats-optimizer --skill cover-letter-generator --skill linkedin-profile-optimizer --skill web-to-markdown -g -y`.
 Or symlink: `ln -s "$PWD/skills/<name>" ~/.claude/skills/<name>`.
