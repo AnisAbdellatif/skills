@@ -120,7 +120,9 @@ def merge_prefs(dst, src):
         if m not in known and m not in order:
             order.insert(order.index(prev) + 1 if prev in order else 0, m)
         prev = m
-    return dict(dst, **src, hiddenModels=hidden, modelOrder=order)
+    out = dict(dst, **src)
+    out.update(hiddenModels=hidden, modelOrder=order)
+    return out
 
 
 def changes(old, new, path=""):
