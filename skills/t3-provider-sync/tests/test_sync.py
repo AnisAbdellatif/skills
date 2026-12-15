@@ -80,6 +80,15 @@ class MergeTest(unittest.TestCase):
         self.assertIn("claudeAgent", m["providerModelPreferences"])
         self.assertIn("agy", m["providerInstances"])
 
+    def test_models_unknown_to_source_keep_target_state(self):
+        src = {"hiddenModels": ["b"], "modelOrder": ["a", "b", "c"]}
+        dst = {"hiddenModels": ["new", "a"], "modelOrder": ["a", "new", "b", "c"]}
+        m = sync.merge_prefs(dst, src)
+        self.assertEqual(m["hiddenModels"], ["b", "new"])  # a un-hidden on source, new stays hidden
+        self.assertEqual(m["modelOrder"], ["a", "new", "b", "c"])
+        self.assertEqual(sync.merge_prefs(m, src), m)
+        self.assertEqual(sync.merge_prefs(None, src), dict(src))
+
     def test_rejects_unknown_top_key(self):
         bad = {"t3ProviderSync": 1, "top": {"mcpServers": {}}, "instances": {}}
         with self.assertRaises(SystemExit):

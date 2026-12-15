@@ -11,6 +11,7 @@ T3 Code has no sync between linked environments: each machine keeps its own `~/.
 - **Moves (allowlist in `sync.py`):** `providerModelPreferences` (hidden models, model order), `favorites`, `defaultModelSelection`, `fallbackModelSelection`, `textGenerationModelSelection`; per provider instance `driver`, `displayName`, `accentColor`, `enabled`, `config.customModels`, `config.autoCompactWindow`, and `environment` entries marked `"sensitive": false`.
 - **Stays on each machine:** `config.homePath`, `config.binaryPath`, `usageAccess`, sensitive or unmarked environment entries, everything else in `settings.json`, `secrets/`, CLI logins.
 - Merging only adds or updates. It never deletes an instance, model preference or environment entry on a target.
+- Hidden models and model order: the source decides for every model it lists; a model only the target lists (e.g. a newer model the source's CLI doesn't know yet) keeps its hidden state and place there.
 
 ## Rules
 - Never edit `settings.json` by hand, with an edit tool or ad-hoc `jq`/Python. Only `sync.py apply` writes it: it backs up, merges only allowlisted keys and writes atomically while T3 runs (T3 reloads the file on its own).

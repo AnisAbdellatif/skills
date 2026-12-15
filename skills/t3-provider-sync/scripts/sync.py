@@ -90,7 +90,8 @@ def merge(target, payload):
         if k not in TOP_KEYS:
             raise SystemExit("payload carries non-allowlisted key %r" % k)
         if k == "providerModelPreferences":
-            out[k] = dict(out.get(k) or {}, **v)
+            prefs = out.get(k) or {}
+            out[k] = dict(prefs, **{i: merge_prefs(prefs.get(i), p) for i, p in v.items()})
         else:
             out[k] = v
     insts = out.setdefault("providerInstances", {})
@@ -105,6 +106,21 @@ def merge(target, payload):
             kept = [e for e in dst.get("environment") or [] if e.get("name") not in new]
             dst["environment"] = kept + list(new.values())
     return out
+
+
+def merge_prefs(dst, src):
+    """Source wins for models it knows; models only the target lists keep their hidden state and place."""
+    dst = dst or {}
+    known = set(src.get("modelOrder") or []) | set(src.get("hiddenModels") or [])
+    hidden = list(src.get("hiddenModels") or [])
+    hidden += [m for m in dst.get("hiddenModels") or [] if m not in known]
+    order = list(src.get("modelOrder") or [])
+    prev = None
+    for m in dst.get("modelOrder") or []:
+        if m not in known and m not in order:
+            order.insert(order.index(prev) + 1 if prev in order else 0, m)
+        prev = m
+    return dict(dst, **src, hiddenModels=hidden, modelOrder=order)
 
 
 def changes(old, new, path=""):
