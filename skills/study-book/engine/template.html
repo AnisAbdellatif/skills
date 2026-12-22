@@ -127,9 +127,9 @@ a.cite{font-size:.75em;vertical-align:super;text-decoration:none;margin-left:1px
 .code{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .code .cbar{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 4px 14px;background:var(--mist);font-size:.78rem;color:var(--soft);font-weight:600}
 .code pre{margin:0;padding:10px 0;overflow-x:auto;font:14px/1.6 var(--mono);counter-reset:ln;tab-size:4}
-.code pre.wrap .cl{white-space:pre-wrap}
+.code pre.wrap .cl{white-space:pre-wrap;padding-left:4em;text-indent:-4em}
 .code .cl{display:block;white-space:pre;padding:0 14px 0 0;counter-increment:ln}
-.code .cl::before{content:counter(ln);display:inline-block;width:3em;padding-right:1em;text-align:right;color:var(--faint);user-select:none}
+.code .cl::before{content:counter(ln);display:inline-block;text-indent:0;width:3em;padding-right:1em;text-align:right;color:var(--faint);user-select:none}
 .code .cl.hl{background:color-mix(in srgb,var(--key) 26%,transparent)}
 .tk-k{color:#a626a4;font-weight:600}.tk-s{color:#1f6b2a}.tk-n{color:#92400e}.tk-c{color:var(--faint);font-style:italic}.tk-f{color:#2f5bd3}
 :root[data-theme=dark] .tk-k{color:#d199ff}:root[data-theme=dark] .tk-s{color:#8fdc8a}:root[data-theme=dark] .tk-n{color:#ffb86b}:root[data-theme=dark] .tk-f{color:#82aaff}
@@ -226,7 +226,7 @@ a.tcard:hover{border-color:var(--accent)}
 /* modal */
 #modal-root .mb{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:grid;place-items:center;padding:16px}
 #modal-root .md{background:var(--card);border-radius:16px;max-width:480px;width:100%;padding:20px;box-shadow:var(--shadow);max-height:90vh;overflow:auto}
-.pop{position:absolute;right:10px;top:54px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;z-index:60;width:min(320px,92vw)}
+.pop{position:fixed;right:10px;top:54px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px;z-index:60;width:min(320px,92vw)}
 .pop .lab{font-size:.8rem;font-weight:700;color:var(--soft);margin:10px 0 4px}
 /* widgets */
 .wbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
@@ -393,7 +393,7 @@ ol.toc small{display:block;color:var(--soft);font-size:.92rem;margin-top:2px;lin
  main{border:0!important;box-shadow:none!important;margin:0!important;max-width:none!important;width:auto!important;background:#fff!important}
  main::before,main::after{display:none!important}
  .titlepage,.chap-no{background:none!important;border-radius:0!important;margin-left:0!important}.titlepage *,.chap-no *{color:#000!important}
- .callout,.objectives,.summary-box{transform:none!important;break-inside:avoid}.callout .ct,.exn,.sn{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .callout,.objectives,.summary-box{transform:none!important;break-inside:avoid}.callout .ct,.exn,.sn,.cl.hl,.wbox [style*=background]{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  :root,:root[data-look],:root[data-look][data-theme]{--bg:#fff;--page:#fff;--card:#fff;--ink:#000;--soft:#333;--faint:#555;--line:#bbb;--mist:#f3f3f3;color-scheme:light}
  h1,h2,h3,h4{color:#000!important}
  .glance{columns:2}
@@ -676,21 +676,22 @@ function md(src, opt) {
   if (src == null) return ''; src = String(src); const inline = opt && opt.inline;
   const keep = []; const P = i => '\u0002' + i + '\u0003';
   src = src.replace(/\\\$/g, '\u0001');
+  if (!inline) src = src.replace(/^```([\w+#-]*)[^\n`]*\n([\s\S]*?)\n?^```[ \t]*$/gm, (m, lang, code) => { keep.push({k: 'f', v: {lang, code}}); return '\n\n' + P(keep.length - 1) + '\n\n'; });
   src = src.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|`([^`\n]+)`/g, (m, d, il, c) => { keep.push(d != null ? {k: 'd', v: d} : il != null ? {k: 'i', v: il} : {k: 'c', v: c}); return P(keep.length - 1); });
   let html;
   if (inline) html = inlineFmt(esc(src)).replace(/\n/g, '<br>');
   else {
-    const paras = src.replace(/\r/g, '').split(/\n\s*\n/);
+    const paras = src.replace(/\r/g, '').trim().split(/\n\s*\n/);
     html = paras.map(p => {
       const lines = p.split('\n');
       if (lines.every(l => /^\s*[-*•]\s+/.test(l) || !l.trim())) return '<ul>' + lines.filter(l => l.trim()).map(l => '<li>' + inlineFmt(esc(l.replace(/^\s*[-*•]\s+/, ''))) + '</li>').join('') + '</ul>';
       if (lines.every(l => /^\s*\d+[.)]\s+/.test(l) || !l.trim())) return '<ol>' + lines.filter(l => l.trim()).map(l => '<li>' + inlineFmt(esc(l.replace(/^\s*\d+[.)]\s+/, ''))) + '</li>').join('') + '</ol>';
       if (/^\s*>\s?/.test(lines[0])) return '<blockquote>' + inlineFmt(esc(lines.map(l => l.replace(/^\s*>\s?/, '')).join('\n'))).replace(/\n/g, '<br>') + '</blockquote>';
-      if (/^\s*\u0002\d+\u0003\s*$/.test(p) && keep[+p.match(/\d+/)[0]].k === 'd') return p.trim();
+      if (/^\s*\u0002\d+\u0003\s*$/.test(p) && 'df'.includes(keep[+p.match(/\d+/)[0]].k)) return p.trim();
       return '<p>' + inlineFmt(esc(p)).replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
-  html = html.replace(/\u0002(\d+)\u0003/g, (m, n) => { const x = keep[+n]; if (x.k === 'c') return '<code>' + esc(x.v) + '</code>'; if (x.k === 'd') return '<div class="mblock"><span class="m md" data-tex="' + esc(x.v.trim()) + '"></span></div>'; return '<span class="m" data-tex="' + esc(x.v) + '"></span>'; });
+  html = html.replace(/\u0002(\d+)\u0003/g, (m, n) => { const x = keep[+n]; if (x.k === 'c') return '<code>' + esc(x.v) + '</code>'; if (x.k === 'f') return codeHTML(x.v); if (x.k === 'd') return '<div class="mblock"><span class="m md" data-tex="' + esc(x.v.trim()) + '"></span></div>'; return '<span class="m" data-tex="' + esc(x.v) + '"></span>'; });
   return html.replace(/\u0001/g, '$');
 }
 const mdi = t => md(t, {inline: true});

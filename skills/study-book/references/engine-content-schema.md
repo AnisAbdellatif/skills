@@ -22,6 +22,7 @@ Any text field (`text`, `simple`, `detailed`, `eli5`, `problem`, `q`, `why`, opt
 |---|---|
 | `**bold**`, `*italic*` | bold, italic |
 | `` `code` `` | inline code, shown as typed: `[[…]]`, `[^…]` and `$` inside it are not links, citations or math, so `` `df[['a', 'b']]` `` is fine |
+| ```` ``` ```` or ```` ```python ```` on its own line, code, ```` ``` ```` on its own line | code box (not in titles, labels and options) |
 | `$x^2 + \frac{a}{b}$` | inline math (KaTeX) |
 | `$$\sum_{i=1}^n i$$` on its own paragraph | display math |
 | `[[topic-id]]` | link chip "Chapter 3: Title" (the word follows `meta.unitName`) |
