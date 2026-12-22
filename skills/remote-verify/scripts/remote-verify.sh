@@ -105,7 +105,7 @@ deps=$(cd "$root" && cat pubspec.yaml pubspec_overrides.yaml Cargo.toml 2>/dev/n
 files() { # what to send: git decides what is ignored (secrets, build output), not rsync, whose
   # filter rules misread gitignore (`!`) and, as macOS's openrsync, ignore it when deleting.
   # pubspec_overrides.yaml is sent although usually ignored: it decides which dependencies build.
-  (cd "$1" && { git ls-files -co --exclude-standard 2>/dev/null \
+  (cd "$1" && { git -c core.quotepath=off ls-files -co --exclude-standard 2>/dev/null \
                   || find . -type f ! -path './.git/*' | sed 's#^\./##'
                 echo pubspec_overrides.yaml; } \
     | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done | LC_ALL=C sort -u)
@@ -113,15 +113,18 @@ files() { # what to send: git decides what is ignored (secrets, build output), n
 
 sync() { # local dir -> remote dir. No --delete: a manifest of what was sent last time removes
   # only files this script put there, never the server's build output.
+  # The run's lock is taken here too: a copy must not change files a running build reads.
   list=$(files "$1")
-  { [ -z "$list" ] || printf '%s\n' "$list"; } | rsync -az --files-from=- "$1/" "$HOST:$2/"
+  { [ -z "$list" ] || printf '%s\n' "$list"; } \
+    | rsync -az --rsync-path="flock ~/$remote/.lock rsync" --files-from=- "$1/" "$HOST:$2/"
   # shellcheck disable=SC2029
-  { [ -z "$list" ] || printf '%s\n' "$list"; } | ssh "$HOST" "cd ~/$2 && cat > .rv-files.new && touch .rv-files \
+  { [ -z "$list" ] || printf '%s\n' "$list"; } | ssh "$HOST" "exec 9>>~/$remote/.lock; flock 9; cd ~/$2 && cat > .rv-files.new && touch .rv-files \
     && LC_ALL=C comm -23 .rv-files .rv-files.new | xargs -r -d '\n' rm -f -- && mv .rv-files.new .rv-files"
 }
 
+# touch: `clean` goes by this directory's date, which files deeper inside don't change.
 # shellcheck disable=SC2029 # $remote is meant to expand locally
-ssh "$HOST" "mkdir -p ~/$remote && { case $mode in windows|vm|vmgui) true ;; *) test -x ~/dev/dev-setup/scripts/deskbox.sh ;; esac; }" </dev/null \
+ssh "$HOST" "mkdir -p ~/$remote && touch ~/$remote && { case $mode in windows|vm|vmgui) true ;; *) test -x ~/dev/dev-setup/scripts/deskbox.sh ;; esac; }" </dev/null \
   || { echo "remote-verify: $HOST lacks ~/dev/dev-setup/scripts/deskbox.sh (sync dev-setup there)" >&2; exit 4; }
 sync "$root" "$remote/$name"
 for d in $deps "${withs[@]+"${withs[@]}"}"; do
@@ -149,10 +152,12 @@ if [ "$mode" = vm ] || [ "$mode" = vmgui ]; then
   exec ssh "$HOST" "bash -s -- $(printf '%q ' "$slug" "$name" "$gui" "$(printf '%q ' "$@")" "$prune_sh")" < <(vm_prelude; cat <<'EOS'
 slug=$1; name=$2; gui=$3; cmd=$4; prune_sh=$5
 cd ~/build/"$slug"
+exec 9>>.lock; flock 9 # no copy from another run while the tree is packed
 { for m in */.rv-files; do [ -f "$m" ] || continue; p=${m%.rv-files}; sed "/^$/d; s#^#$p#" "$m"; done; } \
   | LC_ALL=C sort -u > .rv-files-all
 { cat .rv-files-all; printf '%s\n' .rv-files-all; } | tar -cf - -T - \
   | "${SSH[@]}" "dev@$ip" "mkdir -p build/$slug && { [ ! -f build/$slug/.rv-files-all ] || cp build/$slug/.rv-files-all build/$slug/.rv-files-all.old; } && tar -xf - -C build/$slug"
+exec 9>&-
 "${SSH[@]}" "dev@$ip" "if [ -f build/$slug/.rv-files-all.old ]; then bash -s -- build/$slug/.rv-files-all.old build/$slug/.rv-files-all build/$slug >&2; fi; rm -f build/$slug/.rv-files-all.old" <<<"$prune_sh"
 env=; [ "$gui" = 1 ] && env="DISPLAY=:0 XAUTHORITY=/home/dev/.Xauthority "
 "${SSH[@]}" "dev@$ip" "mkdir -p build/$slug/$name && cd build/$slug/$name && exec env ${env}bash -lc $(printf %q "$cmd")" </dev/null

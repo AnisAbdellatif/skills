@@ -51,7 +51,8 @@ bin="$tmp/bin"
 mkdir -p "$bin"
 cat > "$bin/rsync" <<'EOF'
 #!/usr/bin/env bash
-cat >/dev/null
+printf '%s\n' "$*" >> "$FAKE_RSYNC_LOG"
+cat >> "$FAKE_RSYNC_LOG"
 exit 0
 EOF
 cat > "$bin/ssh" <<'EOF'
@@ -70,8 +71,10 @@ repo="$tmp/repo"
 mkdir -p "$repo"
 git -C "$repo" init -q
 : > "$repo/a.txt"
+: > "$repo/prüfung.py"
 
 export FAKE_SSH_LOG="$tmp/ssh.log"
+export FAKE_RSYNC_LOG="$tmp/rsync.log"
 export FAKE_SSH_STDIN="$tmp/ssh.stdin"
 
 for want in 0 5; do
@@ -87,6 +90,9 @@ for want in 0 5; do
   grep -q 'StrictHostKeyChecking=accept-new' "$FAKE_SSH_STDIN" || fail "missing accept-new"
   grep -q '\.deskbox-vm_known_hosts' "$FAKE_SSH_STDIN" || fail "missing known_hosts path"
 done
+grep -qxF 'prüfung.py' "$FAKE_RSYNC_LOG" || fail "a file with an accent in its name was not sent"
+grep -q 'touch ~/build/repo-' "$FAKE_SSH_LOG" || fail "the build directory's date is not refreshed"
+grep -q 'flock ~/build/repo-.*/\.lock rsync' "$FAKE_RSYNC_LOG" || fail "the copy does not take the run's lock"
 
 # (c) clean works outside a git repo and passes days
 : > "$FAKE_SSH_LOG"
