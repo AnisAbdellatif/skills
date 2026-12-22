@@ -71,12 +71,15 @@ COMPLEXITY_TIERS = {
 
 COMPLEXITY_KEYWORDS = {
     "critical": [
-        "security", "vulnerability", "audit", "exploit", "cve", "auth", "cryptograph",
-        "permission", "privilege", "production outage", "incident", "deadlock", "race condition"
+        "security", "vulnerability", "vulnerabilities", "vulnerable", "audit", "exploit", "exploits", "cve",
+        "auth", "authentication", "authenticate", "authorization", "authorisation", "authorize", "oauth",
+        "cryptography", "cryptographic", "crypto", "encryption", "permission", "permissions",
+        "privilege", "privileges", "production outage", "incident", "incidents",
+        "deadlock", "deadlocks", "race condition", "race conditions"
     ],
     "complex": [
-        "architecture", "architectural", "refactor", "memory leak", "concurrency",
-        "distributed", "migration", "redesign", "multi-file debugging"
+        "architecture", "architectural", "refactor", "refactoring", "memory leak", "memory leaks",
+        "concurrency", "distributed", "migration", "migrations", "redesign", "multi-file debugging"
     ],
     "standard": [
         "implement", "feature", "endpoint", "bugfix", "fix bug", "unit test",
