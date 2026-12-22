@@ -1091,6 +1091,7 @@ function render(same) {
   else if (v === 'print') { view = viewPrint(a); active = 'print'; }
   else { view = viewHome(); active = 'home'; }
   main.replaceChildren(view); setNav(active); hydrate(main); applyView();
+  const mp = $('.map svg.v', main); if (mp) { const box = mp.parentElement; box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; } // phone: start in the middle, where the first chapter is
   if (same) { /* keepPlace holds the position */ }
   else if (CUR && b && document.getElementById('a-' + b)) jump('a-' + b); // a link to exercises that are switched off opens the top
   else if (v === 'sources' && a) { const el = document.getElementById('src-' + a); if (el) { el.scrollIntoView({block: 'center'}); el.classList.add('flash'); } }
@@ -1112,20 +1113,36 @@ function viewHome() {
   if (m.intro) x += '<div class="blk">' + md(pick(m.intro, 'text')) + '</div>';
   if (m.howTo !== false) x += '<details class="more blk"><summary>How to use this book</summary><ul><li><b>Pick a level</b> at the top: Simple, Detailed (every step explained) or ELI5 (analogies, no jargon).</li><li>Each ' + unit + ' has explanations, ' + (F.examples ? 'solved examples (try them first!), ' : '') + (F.quizzes ? 'a practice quiz, ' : '') + 'and key points.</li>' + (F.linking ? '<li>Links like “Uses: ' + UNIT + ' 1” link to earlier ideas a step depends on.</li>' : '') + '<li>Tap any formula to see it written in words.</li>' + (F.flashcards ? '<li>Flashcards repeat the cards you find hard more often.</li>' : '') + (F.test ? '<li>Test mode is timed and gives a topic-by-topic report.</li>' : '') + '</ul></details>';
   x += '<h2>Contents</h2><ol class="toc">' + TOPICS.map(t => { const qs = shown.filter(q => q.topic === t.id), a2 = qs.filter(q => S.qstats[q.qid]), ok = a2.filter(q => S.qstats[q.qid].ok); return '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><span><span class="trow"><b>' + esc(t.title) + '</b><i class="dots"></i><span class="tm">' + (S.done.has(t.id) ? '<span class="done">✓ done</span>' : (t.minutes ? t.minutes + ' min' : '')) + '</span></span>' + (t.summary ? '<small>' + mdi(t.summary) + '</small>' : '') + (a2.length ? '<small>Quiz: ' + ok.length + '/' + qs.length + ' correct</small>' : '') + '</span></a></li>'; }).join('') + '</ol>';
-  if (F.map && TOPICS.length > 2 && TOPICS.some(t => t.uses.length)) x += '<h2>How the ' + esc(UNITS.toLowerCase()) + ' connect</h2><p class="small muted">An arrow means the later ' + unit + ' uses the earlier one. Tap one to open it.</p><div class="map">' + topicMap() + '</div>';
+  if (F.map && TOPICS.length > 2 && TOPICS.some(t => t.uses.length)) x += '<h2>How the ' + esc(UNITS.toLowerCase()) + ' connect</h2><p class="small muted">Follow the arrows: each ' + unit + ' builds on the ones that point to it, and on everything before those. Tap one to open it.</p><div class="map">' + topicMap() + '</div>';
   v.innerHTML = x; const host = $('.lvl-narrow-host', v); if (host && levelSeg()) host.append(levelSeg()); return v;
 }
 function topicMap() {
-  const depth = {}; const d = id => { if (depth[id] != null) return depth[id]; depth[id] = 0; const t = TMAP[id]; const ps = t.uses.map(u => u.split('#')[0]).filter(u => TMAP[u] && TMAP[u].num < t.num); depth[id] = ps.length ? 1 + Math.max(...ps.map(d)) : 0; return depth[id]; };
-  TOPICS.forEach(t => d(t.id)); const cols = {}; TOPICS.forEach(t => (cols[depth[t.id]] = cols[depth[t.id]] || []).push(t));
-  const nc = Object.keys(cols).length, maxR = Math.max(...Object.values(cols).map(c => c.length)); const BW = 190, BH = 46, GX = 70, GY = 18;
-  const skip = TOPICS.some(t => t.uses.some(u => { const id = u.split('#')[0]; return TMAP[id] && depth[t.id] - depth[id] > 1; })); const TOP = skip ? 46 : 0;
-  const W = nc * BW + (nc - 1) * GX + 20, H = maxR * BH + (maxR - 1) * GY + 20 + TOP; const P = {};
-  Object.entries(cols).forEach(([c, ts]) => ts.forEach((t, r) => { const off = (H - TOP - 20 - (ts.length * BH + (ts.length - 1) * GY)) / 2; P[t.id] = [10 + c * (BW + GX), TOP + 10 + off + r * (BH + GY)]; }));
-  let e = '', n = '';
-  TOPICS.forEach(t => t.uses.map(u => u.split('#')[0]).filter((u, i, a) => TMAP[u] && a.indexOf(u) === i && P[u]).forEach(u => { const [ax, ay] = P[u], [bx, by] = P[t.id]; if (ax >= bx) return; if (depth[t.id] - depth[u] > 1) { const x1 = ax + BW / 2, y1 = ay, x2 = bx - 6, y2 = by + BH / 2, yt = 8; e += '<path class="edge" d="M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + yt + ' ' + (bx - 46) + ' ' + yt + ' ' + x2 + ' ' + y2 + '" marker-end="url(#mah)"/>'; return; } const x1 = ax + BW, y1 = ay + BH / 2, x2 = bx, y2 = by + BH / 2, mx = (x1 + x2) / 2; e += '<path class="edge" d="M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + (x2 - 6) + ' ' + y2 + '" marker-end="url(#mah)"/>'; }));
-  TOPICS.forEach(t => { const [x, y] = P[t.id]; const label = t.num + '. ' + t.title; const short = label.length > 24 ? label.slice(0, 23) + '…' : label; n += '<a href="#t-' + t.id + '"' + (S.done.has(t.id) ? ' class="dn"' : '') + '><title>' + esc(label) + '</title><rect x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="10"/><text x="' + (x + 12) + '" y="' + (y + BH / 2 + 4) + '">' + esc(short) + (S.done.has(t.id) ? ' ✓' : '') + '</text></a>'; });
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Topic map"><defs><marker id="mah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--faint)"/></marker></defs>' + e + n + '</svg>';
+  // Only direct steps get an arrow: 1→2→3 already says that 3 builds on 1. Drawing every link of a well-linked book gives a tangle.
+  const N = {}, rows = [], paths = [], add = (r, n) => { (rows[r] = rows[r] || []).push(n); return Object.assign(n, {r, up: [], down: []}); };
+  TOPICS.forEach(t => {
+    const ps = [...new Set(t.uses.map(u => u.split('#')[0]))].map(u => N[u]).filter(Boolean); // N holds only earlier topics
+    const n = add(ps.length ? 1 + Math.max(...ps.map(p => p.r)) : 0, {t, anc: new Set(ps.flatMap(p => [p, ...p.anc]))});
+    ps.filter(p => !ps.some(q => q.anc.has(p))).forEach(p => {
+      const path = [p]; for (let r = p.r + 1; r < n.r; r++) path.push(add(r, {})); // an empty slot per row it crosses, so no arrow runs behind a box
+      path.push(n); path.slice(1).forEach((b, i) => { path[i].down.push(b); b.up.push(path[i]); }); paths.push(path);
+    });
+    N[t.id] = n;
+  });
+  const LH = 17, BW = 155, ink = document.createElement('canvas').getContext('2d'); ink.font = '600 13px system-ui,sans-serif'; // same font as .map text
+  const fits = s => ink.measureText(s).width <= BW - 22, cut = s => { if (fits(s)) return s; while (s && !fits(s + '…')) s = s.slice(0, -1); return s + '…'; };
+  const lines = t => { const out = ['']; ((S.done.has(t.id) ? '✓ ' : '') + t.num + '. ' + t.title).split(' ').forEach(w => { const l = out[out.length - 1]; if (l && (out.length > 2 || fits(l + ' ' + w))) out[out.length - 1] = l + ' ' + w; else if (l) out.push(w); else out[0] = w; }); return out.map(cut); }; // at most 3 lines
+  const BH = 18 + LH * Math.max(...TOPICS.map(t => lines(t).length));
+  const V = Math.max(...rows.map(r => r.filter(n => n.t).length)) <= 4; // top to bottom while a row fits the page, else left to right
+  const main = V ? BH : BW, step = main + (V ? 44 : 70), size = n => n.t ? (V ? BW : BH) : 12;
+  const place = row => { let c = -(row.reduce((s, n) => s + size(n) + 18, -18)) / 2; row.forEach(n => { n.c = c + size(n) / 2; c += size(n) + 18; }); };
+  const sweep = (list, side) => list.forEach(row => { row.forEach(n => { n.k = n[side].length ? n[side].reduce((s, m) => s + m.c, 0) / n[side].length : n.c; }); row.sort((a, b) => a.k - b.k); place(row); });
+  rows.forEach(place); for (let i = 0; i < 4; i++) { sweep([...rows].reverse(), 'down'); sweep(rows, 'up'); }
+  const half = Math.max(...rows.map(r => Math.max(...r.map(n => Math.abs(n.c) + size(n) / 2)))) + 10, len = rows.length * step - (step - main) + 20;
+  const at = (c, m) => V ? (c + half) + ' ' + m : m + ' ' + (c + half), top = n => 10 + n.r * step;
+  const e = paths.map(p => '<path class="edge" d="M' + at(p[0].c, top(p[0]) + main) + p.slice(1).map((n, i) => { const a = p[i], m = (top(a) + main + top(n)) / 2; return 'C' + at(a.c, m) + ' ' + at(n.c, m) + ' ' + at(n.c, top(n) - (n.t ? 2 : 0)) + (n.t ? '' : 'L' + at(n.c, top(n) + main)); }).join('') + '" marker-end="url(#mah)"/>').join('');
+  const b = TOPICS.map(t => { const n = N[t.id], [x, y] = at(n.c - size(n) / 2, top(n)).split(' ').map(Number), ls = lines(t); return '<a href="#t-' + t.id + '"' + (S.done.has(t.id) ? ' class="dn"' : '') + '><title>' + esc(t.num + '. ' + t.title) + '</title><rect x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="10"/><text>' + ls.map((l, i) => '<tspan x="' + (x + 12) + '" y="' + (y + BH / 2 + 4.5 + (i - (ls.length - 1) / 2) * LH) + '">' + esc(l) + '</tspan>').join('') + '</text></a>'; }).join('');
+  const W = V ? 2 * half : len, H = V ? len : 2 * half;
+  return '<svg' + (V ? ' class="v"' : '') + ' viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Topic map"><defs><marker id="mah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--faint)"/></marker></defs>' + e + b + '</svg>';
 }
 function exampleHTML(ex, i, t) {
   const dl = {basic: 'Basic', standard: 'Standard', exam: PUR.hard}[ex.difficulty] || ex.difficulty || '';

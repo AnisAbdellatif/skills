@@ -147,6 +147,9 @@ def main():
                           if (worst) out.push('Page is wider than the screen (' + document.documentElement.scrollWidth + 'px); widest element: ' + worst.d);
                         }
                         if (innerWidth < 500) { let n = 0, min = 99; document.querySelectorAll('main svg text').forEach(e => { const sv = e.ownerSVGElement, vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width; if (!w || !e.getBBox().width) return; const px = parseFloat(getComputedStyle(e).fontSize) * (vb && vb.width ? w / vb.width : 1); if (px < 11) { n++; min = Math.min(min, px); } }); if (n) out.push(n + ' diagram label(s) are smaller than 11px on a phone (smallest ' + min.toFixed(1) + 'px). Redesign the diagram for a 340px width or stack it vertically on narrow screens.'); }
+                        const boxes = Array.from(document.querySelectorAll('.map rect'), e => e.getBBox()); let hit = 0;
+                        document.querySelectorAll('.map .edge').forEach(p => { for (let i = 0, n = p.getTotalLength(); i < n; i += 4) { const q = p.getPointAtLength(i); if (boxes.some(b => q.x > b.x + 1 && q.x < b.x + b.width - 1 && q.y > b.y + 1 && q.y < b.y + b.height - 1)) { hit++; break; } } });
+                        if (hit) out.push(hit + ' arrow(s) of the chapter map run through a chapter box');
                         if (window.katex) { const raw = document.querySelectorAll('.m.raw').length; if (raw) out.push(raw + ' formula(s) failed to render; check the TeX'); }
                         return out; }''')
                     if label == 'desktop':
