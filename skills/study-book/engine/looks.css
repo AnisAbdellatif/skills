@@ -117,7 +117,8 @@ kbd{font:600 .85em var(--mono);border:1px solid var(--line);border-bottom-width:
 @media (max-width:480px){.tools{flex-wrap:nowrap}.tools .seg{flex:1}.tools .seg button{flex:auto;padding:6px 5px}.tools .btn{padding:4px 10px}.tools .btn span{display:none}#findBtn span{display:none}}
 
 /* ===== save as PDF (#print): the preview on screen and the printed pages ===== */
-.printdoc .noprint,.printdoc .lvl-narrow-host{display:none}
+.printdoc .noprint,.printdoc .lvl-narrow-host,.printdoc .morelinks summary{display:none}
+.printdoc .morelinks .tl-title{display:none}
 .printdoc .code .cl{white-space:pre-wrap;padding-left:4em;text-indent:-4em}
 .printdoc ol.toc a{align-items:baseline}
 .printdoc .psec,.printdoc .pchap{margin-top:3em}

@@ -54,6 +54,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--mist);border-radius:999px;padding:3px 11px;font-size:.85rem;color:var(--ink);text-decoration:none;border:1px solid transparent}
 a.chip:hover{border-color:var(--accent)}
+.morelinks summary{cursor:pointer;font-size:.85rem;color:var(--accent);padding:3px 4px}.morelinks[open]{flex-basis:100%}
 .chip.acc{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .seg{display:inline-flex;background:var(--mist);border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-weight:600;color:var(--soft);font-size:.9rem;min-height:34px}
@@ -122,6 +123,7 @@ details.more{border:1px solid var(--line);border-radius:12px;padding:4px 14px;ba
 details.more>summary{cursor:pointer;font-weight:600;padding:8px 0}
 a.tlink{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent-soft);color:var(--accent);text-decoration:none;border-radius:7px;padding:0 7px;font-weight:600;font-size:.92em}
 a.tlink:hover{text-decoration:underline}
+@media (max-width:560px){td .tl-title{display:none}}
 a.cite{font-size:.75em;vertical-align:super;text-decoration:none;margin-left:1px}
 /* code */
 .code{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -257,10 +259,10 @@ a.tcard:hover{border-color:var(--accent)}
 .ctl .spd{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--soft)}.ctl .spd input{width:90px}
 .stp-code{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 0;font:13.5px/1.6 var(--mono);overflow-x:auto}
 .stp-code .ln{white-space:pre;padding:0 12px}.stp-code .ln.on{background:var(--key);color:#111}
-.vbars{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:220px}
-.vb{flex:1 1 0;max-width:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.vbars{display:flex;align-items:flex-end;justify-content:safe center;gap:5px;height:220px;overflow-x:auto;overflow-y:hidden}
+.vb{flex:1 0 var(--vb,0);max-width:max(60px,var(--vb,0));min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .vb i{display:block;width:100%;background:var(--bar);border-radius:6px 6px 2px 2px;transition:height .25s,background-color .2s}
-.vb .v{font-weight:700;font-size:.85rem}.ix{font-size:.75rem;color:var(--soft);line-height:16px}.pt{font-size:.75rem;font-weight:700;color:var(--cmp);height:16px;line-height:16px;white-space:nowrap}
+.vb .v{font-weight:700;font-size:.85rem}.ix{font-size:.75rem;color:var(--soft);line-height:16px}.pt{font-size:.75rem;font-weight:700;color:color-mix(in srgb,var(--cmp) 50%,var(--ink));height:16px;line-height:16px;white-space:nowrap}
 .vb.cmp i{background:var(--cmp)}.vb.swp i{background:var(--swp)}.vb.key i{background:var(--key)}.vb.done i{background:var(--done)}.vb.dim{opacity:.4}
 .cells{display:flex;gap:5px;padding:2px}
 .cw{display:flex;flex-direction:column;align-items:center;flex:none}
@@ -269,16 +271,17 @@ a.tcard:hover{border-color:var(--accent)}
 .crow h5{margin:6px 0 2px;font-size:.82rem;color:var(--soft)}
 .keychip{display:inline-block;background:var(--key);color:#111;border-radius:9px;padding:3px 10px;font-weight:700;margin-bottom:6px}
 .vtree,.vgraph{display:block;width:100%}
-.vtree line,.vgraph line{stroke:var(--bar);stroke-width:2}
-.vtree circle,.vgraph circle{fill:var(--card);stroke:var(--soft);stroke-width:2}
+.vtree line,.vgraph .ed{stroke:var(--bar);stroke-width:2;fill:none}
+.vgraph .el,.vgraph .nl,.vtree .ti,.vtree .tp{paint-order:stroke;stroke:var(--mist);stroke-width:4px}
+.vtree circle,.vgraph .nd{fill:var(--card);stroke:var(--soft);stroke-width:2}
 .vtree text,.vgraph text{fill:var(--ink);text-anchor:middle;font:700 13px system-ui,sans-serif}
 .vtree .ti,.vgraph .el{font-weight:400;font-size:11px;fill:var(--soft)}
-.vtree .tp,.vgraph .nl{font-size:11px;fill:var(--cmp)}
-.vtree .cmp circle,.vgraph .cmp circle{fill:var(--cmp);stroke:var(--cmp)}.vtree .cmp .tv,.vgraph .cmp .tv{fill:#fff}
-.vtree .swp circle,.vgraph .swp circle{fill:var(--swp);stroke:var(--swp)}.vtree .swp .tv,.vgraph .swp .tv{fill:#fff}
-.vtree .key circle,.vgraph .key circle{fill:var(--key);stroke:var(--key)}.vtree .key .tv,.vgraph .key .tv{fill:#111}
-.vtree .done circle,.vgraph .done circle{fill:var(--done);stroke:var(--done)}.vtree .done .tv,.vgraph .done .tv{fill:#111}
-.vtree .out{opacity:.4}.vgraph line.cmp{stroke:var(--cmp);stroke-width:3.5}.vgraph line.swp{stroke:var(--swp);stroke-width:3.5}.vgraph line.done{stroke:var(--done);stroke-width:3.5}.vgraph line.dim{opacity:.3}
+.vtree .tp,.vgraph .nl{font-size:11px;fill:color-mix(in srgb,var(--cmp) 50%,var(--ink))}
+.vtree .cmp circle,.vgraph .cmp .nd{fill:var(--cmp);stroke:var(--cmp)}.vtree .cmp .tv,.vgraph .cmp .tv{fill:#fff}
+.vtree .swp circle,.vgraph .swp .nd{fill:var(--swp);stroke:var(--swp)}.vtree .swp .tv,.vgraph .swp .tv{fill:#fff}
+.vtree .key circle,.vgraph .key .nd{fill:var(--key);stroke:var(--key)}.vtree .key .tv,.vgraph .key .tv{fill:#111}
+.vtree .done circle,.vgraph .done .nd{fill:var(--done);stroke:var(--done)}.vtree .done .tv,.vgraph .done .tv{fill:#111}
+.vtree .out{opacity:.4}.vgraph .ed.cmp{stroke:var(--cmp);stroke-width:3.5}.vgraph .ed.swp{stroke:var(--swp);stroke-width:3.5}.vgraph .ed.done{stroke:var(--done);stroke-width:3.5}.vgraph .ed.dim{opacity:.3}
 .vtext{margin:0;padding-left:22px}.vtext li{padding:3px 6px;border-radius:6px}.vtext li.on{background:color-mix(in srgb,var(--key) 30%,transparent)}
 table.trace{border-collapse:collapse;width:100%;font-size:.9rem}
 .trace th{text-align:left;font-size:.8rem;color:var(--soft);border-bottom:2px solid var(--ink);padding:5px 8px}
@@ -463,6 +466,11 @@ const PUR = PURPOSES[(BOOK.meta || {}).purpose] || PURPOSES.exam;
 const TOPICS = BOOK.topics || [];
 const TMAP = {}; TOPICS.forEach((t, i) => { t.num = i + 1; TMAP[t.id] = t; t.uses = t.uses || []; t.usedBy = []; });
 TOPICS.forEach(t => t.uses.forEach(u => { const id = u.split('#')[0]; if (TMAP[id] && !TMAP[id].usedBy.includes(t.id)) TMAP[id].usedBy.push(t.id); }));
+// t.direct: the earlier topics t builds on that no other one of them already builds on (1→2→3 makes 1→3 redundant)
+TOPICS.forEach(t => {
+  const ps = [...new Set(t.uses.map(u => u.split('#')[0]))].filter(id => TMAP[id] && TMAP[id].num < t.num);
+  t.before = new Set(ps.flatMap(id => [id, ...TMAP[id].before])); t.direct = ps.filter(id => !ps.some(q => TMAP[q].before.has(id)));
+});
 const SOURCES = BOOK.sources || []; const SMAP = {}; SOURCES.forEach((s, i) => { s.n = i + 1; SMAP[s.id] = s; });
 const slug = (BOOK.meta && (BOOK.meta.id || BOOK.meta.title) || 'book').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
 
@@ -654,8 +662,8 @@ function topicLink(ref, label) {
   if (!F.linking && !label) return esc(t.title);
   const href = '#t-' + id + (anc ? '--' + anc : '');
   let text = label;
-  if (!text) { const al = anc ? anchorLabel(t, anc) : null; text = id === CUR && anc ? (al ? mdi(al) + ' (this ' + unit + ')' : 'earlier in this ' + unit) : esc(UNIT + ' ' + t.num + ': ' + t.title) + (al ? ' · ' + mdi(al) : ''); }
-  return '<a class="tlink" href="' + href + '">' + text + '</a>';
+  if (!text) { const al = anc ? anchorLabel(t, anc) : null; text = id === CUR && anc ? (al ? mdi(al) + ' (this ' + unit + ')' : 'earlier in this ' + unit) : esc(UNIT + '\u00a0' + t.num) + '<span class="tl-title">: ' + esc(t.title) + '</span>' + (al ? ' · ' + mdi(al) : ''); }
+  return '<a class="tlink" href="' + href + '"' + (label ? '' : ' title="' + esc(t.title) + '"') + '><span>' + text + '</span></a>'; // one span: .tlink is a flex box and would space its parts apart
 }
 function cite(ref) {
   if (!F.citations) return '';
@@ -861,7 +869,7 @@ function makeRec() {
 const VIEWS = {
   bars(el, s, p) {
     const a = s.arr || [], allNum = a.every(v => typeof v === 'number'), nums = a.map(v => typeof v === 'number' ? v : String(v).charCodeAt(0)), mn = Math.min(...nums), lo = allNum && mn >= 0 ? 0 : mn - (allNum ? 0 : 1), hi = Math.max(...nums), base = s.base != null ? s.base : (p.base != null ? p.base : 0), done = new Set(s.done || []), hl = s.hl || {}, ptr = s.ptr || {};
-    el.innerHTML = (s.key != null ? '<div class="keychip">' + esc(s.keyLabel || 'key') + ' = ' + esc(s.key) + '</div>' : '') + '<div class="vbars">' + a.map((v, i) => { const st = hl[i] || (done.has(i) ? 'done' : (s.dim && s.dim.includes(i) ? 'dim' : '')); return '<div class="vb ' + st + '"><span class="v">' + esc(v) + '</span><i style="height:' + (20 + 150 * (nums[i] - lo) / ((hi - lo) || 1)) + 'px"></i><span class="ix">' + (i + base) + '</span><span class="pt">' + esc(ptr[i] || '') + '</span></div>'; }).join('') + '</div>';
+    el.innerHTML = (s.key != null ? '<div class="keychip">' + esc(s.keyLabel || 'key') + ' = ' + esc(s.key) + '</div>' : '') + '<div class="vbars" style="--vb:' + (Math.max(...a.map(v => String(v).length)) * .56 + .1) + 'rem">' + a.map((v, i) => { const st = hl[i] || (done.has(i) ? 'done' : (s.dim && s.dim.includes(i) ? 'dim' : '')); return '<div class="vb ' + st + '"><span class="v">' + esc(v) + '</span><i style="height:' + (20 + 150 * (nums[i] - lo) / ((hi - lo) || 1)) + 'px"></i><span class="ix">' + (i + base) + '</span><span class="pt">' + esc(ptr[i] || '') + '</span></div>'; }).join('') + '</div>';
   },
   cells(el, s, p) {
     const rows = s.rows || [{arr: s.arr, hl: s.hl, ptr: s.ptr, done: s.done, base: s.base, label: s.label}];
@@ -870,11 +878,11 @@ const VIEWS = {
   },
   tree(el, s, p) {
     const a = s.arr || [], n = a.length, size = s.size != null ? s.size : n, hl = s.hl || {}, ptr = s.ptr || {}, base = p.base != null ? p.base : 1;
-    const W = Math.max(300, el.clientWidth - 24 || 600), lv = Math.floor(Math.log2(Math.max(n, 1))) + 1, R = Math.max(11, Math.min(20, W / 2 ** (lv - 1) / 2.6)), gy = Math.max(56, R * 3.2), H = Math.round(24 + R + gy * (lv - 1) + R + 20);
+    const lv = Math.floor(Math.log2(Math.max(n, 1))) + 1, W = Math.max(300, el.clientWidth - 24 || 600, 2 ** (lv - 1) * 30), R = Math.max(11, Math.min(20, W / 2 ** (lv - 1) / 2.6)), gy = Math.max(56, R * 3.2), H = Math.round(24 + R + gy * (lv - 1) + R + 20);
     const pos = i => { const d = Math.floor(Math.log2(i + 1)), k = i + 1 - 2 ** d; return [(k + .5) * W / 2 ** d, 24 + R + d * gy]; };
     let e = '', nd = ''; for (let i = 1; i < n; i++) { const [x1, y1] = pos((i - 1) >> 1), [x2, y2] = pos(i); e += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"' + (i >= size ? ' class="out"' : '') + '/>'; }
     for (let i = 0; i < n; i++) { const [x, y] = pos(i), st = hl[i] || (i >= size ? 'done out' : ''); nd += '<g class="' + st + '"><circle cx="' + x + '" cy="' + y + '" r="' + R + '"/><text class="tv" x="' + x + '" y="' + y + '" dy=".35em" font-size="' + Math.round(R * .78) + '">' + esc(a[i]) + '</text><text class="ti" x="' + (x + R * .75) + '" y="' + (y + R + 12) + '" text-anchor="start">' + (i + base) + '</text>' + (ptr[i] ? '<text class="tp" x="' + x + '" y="' + (y - R - 7) + '">' + esc(ptr[i]) + '</text>' : '') + '</g>'; }
-    el.innerHTML = '<svg class="vtree" viewBox="0 0 ' + W + ' ' + H + '" style="height:' + H + 'px" role="img" aria-label="Tree">' + e + nd + '</svg>' + (s.showArray !== false ? '' : '');
+    el.innerHTML = '<div class="tw"><svg class="vtree" viewBox="0 0 ' + W + ' ' + H + '" style="height:' + H + 'px;min-width:' + W + 'px" role="img" aria-label="Tree">' + e + nd + '</svg></div>';
     if (s.showArray !== false) { const d = h('div'); VIEWS.cells(d, {arr: a, hl, ptr, done: a.map((_, i) => i).filter(i => i >= size), base}, p); el.append(d); }
   },
   graph(el, s, p) {
@@ -882,10 +890,19 @@ const VIEWS = {
     const W = Math.max(300, el.clientWidth - 24 || 600), H = p.height || 300, R = 18, N = nodes.length;
     const P = {}; nodes.forEach((nd, i) => { const ang = 2 * Math.PI * i / Math.max(N, 1) - Math.PI / 2; P[nd.id] = [nd.x != null ? 30 + nd.x * (W - 60) : W / 2 + Math.cos(ang) * (W / 2 - 40), nd.y != null ? 30 + nd.y * (H - 60) : H / 2 + Math.sin(ang) * (H / 2 - 40)]; });
     let g = '<defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker></defs>';
-    edges.forEach(ed => { const a = P[ed.a], b = P[ed.b]; if (!a || !b) return; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; const k = ehl[ed.a + '-' + ed.b] || ehl[ed.b + '-' + ed.a] || '';
-      g += '<line class="' + k + '" x1="' + (a[0] + ux * R) + '" y1="' + (a[1] + uy * R) + '" x2="' + (b[0] - ux * R) + '" y2="' + (b[1] - uy * R) + '"' + ((ed.dir || p.directed) ? ' marker-end="url(#ah)"' : '') + '/>';
-      if (ed.w != null) g += '<text class="el" x="' + ((a[0] + b[0]) / 2 - uy * 10) + '" y="' + ((a[1] + b[1]) / 2 + ux * 10) + '">' + esc(ed.w) + '</text>'; });
-    nodes.forEach(nd => { const [x, y] = P[nd.id]; g += '<g class="' + (hl[nd.id] || '') + '"><circle cx="' + x + '" cy="' + y + '" r="' + R + '"/><text class="tv" x="' + x + '" y="' + y + '" dy=".35em">' + esc(nd.label != null ? nd.label : nd.id) + '</text>' + (lab[nd.id] != null ? '<text class="nl" x="' + x + '" y="' + (y - R - 6) + '">' + esc(lab[nd.id]) + '</text>' : '') + '</g>'; });
+    const ink = document.createElement('canvas').getContext('2d'); ink.font = '700 13px system-ui,sans-serif';
+    const name = nd => nd.label != null ? nd.label : nd.id, half = {}; nodes.forEach(nd => { half[nd.id] = Math.max(R, ink.measureText(name(nd)).width / 2 + 8); });
+    nodes.forEach(nd => { const q = P[nd.id], w = half[nd.id] + 2; q[0] = Math.min(W - w, Math.max(w, q[0])); }); // wide names stay inside the drawing
+    const inside = (id, x, y, pad) => Math.hypot(Math.max(0, Math.abs(x - P[id][0]) - half[id] + R), y - P[id][1]) < R + pad;
+    const twoWay = ed => (ed.dir || p.directed) && edges.some(o => o.a === ed.b && o.b === ed.a);
+    edges.forEach(ed => { const a = P[ed.a], b = P[ed.b]; if (!a || !b || a === b) return; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; const k = ehl[ed.a + '-' + ed.b] || ehl[ed.b + '-' + ed.a] || '';
+      const curve = bend => Array.from({length: 61}, (_, i) => { const t = i / 60, o = 4 * t * (1 - t) * bend; return [a[0] + dx * t - uy * o, a[1] + dy * t + ux * o]; });
+      const free = c => c.every(([x, y]) => x > 0 && x < W && y > 0 && y < H && !nodes.some(o => o.id !== ed.a && o.id !== ed.b && P[o.id] && inside(o.id, x, y, 3)));
+      const tries = twoWay(ed) ? [16, 32, 50, 75, 100] : [0, 30, -30, 50, -50, 75, -75, 100, -100], bend = tries.find(q => free(curve(q))) ?? tries[0];
+      const c = curve(bend), line = c.filter(([x, y]) => !inside(ed.a, x, y, 0) && !inside(ed.b, x, y, 1)); if (line.length < 2) return;
+      g += '<path class="ed ' + k + '" d="M' + line.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + '"' + ((ed.dir || p.directed) ? ' marker-end="url(#ah)"' : '') + '/>';
+      if (ed.w != null) { const m = c[30], o = bend < 0 ? -10 : 10; g += '<text class="el" dy=".35em" x="' + (m[0] - uy * o) + '" y="' + (m[1] + ux * o) + '">' + esc(ed.w) + '</text>'; } });
+    nodes.forEach(nd => { const [x, y] = P[nd.id]; g += '<g class="' + (hl[nd.id] || '') + '"><rect class="nd" x="' + (x - half[nd.id]) + '" y="' + (y - R) + '" width="' + 2 * half[nd.id] + '" height="' + 2 * R + '" rx="' + R + '"/><text class="tv" x="' + x + '" y="' + y + '" dy=".35em">' + esc(name(nd)) + '</text>' + (lab[nd.id] != null ? '<text class="nl" x="' + x + '" y="' + (y - R - 6) + '">' + esc(lab[nd.id]) + '</text>' : '') + '</g>'; });
     el.innerHTML = '<svg class="vgraph" viewBox="0 0 ' + W + ' ' + H + '" style="height:' + H + 'px" role="img" aria-label="Graph">' + g + '</svg>' + (s.extra ? '<div class="small">' + md(s.extra) + '</div>' : '');
   },
   text(el, s) { el.innerHTML = '<ol class="vtext">' + (s.lines || []).map((l, i) => '<li class="' + (i === s.hl ? 'on' : '') + '">' + mdi(l) + '</li>').join('') + '</ol>'; renderMath(el); }
@@ -1117,12 +1134,11 @@ function viewHome() {
   v.innerHTML = x; const host = $('.lvl-narrow-host', v); if (host && levelSeg()) host.append(levelSeg()); return v;
 }
 function topicMap() {
-  // Only direct steps get an arrow: 1→2→3 already says that 3 builds on 1. Drawing every link of a well-linked book gives a tangle.
+  // Only direct steps get an arrow: every link of a well-linked book would give a tangle.
   const N = {}, rows = [], paths = [], add = (r, n) => { (rows[r] = rows[r] || []).push(n); return Object.assign(n, {r, up: [], down: []}); };
   TOPICS.forEach(t => {
-    const ps = [...new Set(t.uses.map(u => u.split('#')[0]))].map(u => N[u]).filter(Boolean); // N holds only earlier topics
-    const n = add(ps.length ? 1 + Math.max(...ps.map(p => p.r)) : 0, {t, anc: new Set(ps.flatMap(p => [p, ...p.anc]))});
-    ps.filter(p => !ps.some(q => q.anc.has(p))).forEach(p => {
+    const ps = t.direct.map(id => N[id]), n = add(ps.length ? 1 + Math.max(...ps.map(p => p.r)) : 0, {t});
+    ps.forEach(p => {
       const path = [p]; for (let r = p.r + 1; r < n.r; r++) path.push(add(r, {})); // an empty slot per row it crosses, so no arrow runs behind a box
       path.push(n); path.slice(1).forEach((b, i) => { path[i].down.push(b); b.up.push(path[i]); }); paths.push(path);
     });
@@ -1149,11 +1165,16 @@ function exampleHTML(ex, i, t) {
   return '<div class="card ex"' + ' id="a-' + esc(anchorId(ex)) + '"'  + '><div class="exh"><span class="exn">Example ' + t.num + '.' + (i + 1) + '</span>' + (ex.title ? '<span class="ext">' + mdi(ex.title) + '</span>' : '') + (dl ? '<span class="diff ' + esc(ex.difficulty) + '">' + esc(dl) + '</span>' : '') + (ex.source ? cite(ex.source) : '') + '</div>' +
     md(pick(ex, 'problem')) + blocksHTML(ex.blocks) + usesHTML(ex.uses) + '<div class="tryfirst noprint">Try it yourself first, then check the solution.</div><details class="sol"><summary class="btn sm pri" style="list-style:none;width:max-content"><span class="s1">Show solution</span><span class="s2">Hide solution</span></summary><div style="margin-top:10px">' + stepsHTML(ex.steps || []) + (ex.answer ? '<div class="answer"><b>Answer:</b> ' + mdi(ex.answer) + '</div>' : '') + (ex.check ? '<div class="why"><b>Check:</b> ' + mdi(ex.check) + '</div>' : '') + '</div></details></div>';
 }
+function chapterLinks(label, refs, isDirect) {
+  const num = u => TMAP[u.split('#')[0]].num, all = refs.slice().sort((a, b) => num(a) - num(b)), few = all.length <= 3, rest = few ? [] : all.filter(u => !isDirect(u.split('#')[0]));
+  return '<div class="chips" style="margin:8px 0"><span class="small muted">' + label + '</span>' + all.filter(u => !rest.includes(u)).map(u => topicLink(u)).join('') +
+    (rest.length ? '<details class="morelinks"><summary>and ' + rest.length + ' more</summary><div class="chips">' + rest.map(u => topicLink(u)).join('') + '</div></details>' : '') + '</div>';
+}
 function chapterHTML(t) {
   let x = '<header class="opener"><div class="chap-no"><span>' + esc(UNIT) + '</span><b class="ar">' + t.num + '</b><b class="ro">' + ROMAN(t.num) + '</b></div><h1><span>' + esc(t.title) + '</span></h1>' + (t.summary ? '<p class="lead">' + mdi(t.summary) + '</p>' : '') + '<div class="crumb">' + t.num + ' of ' + TOPICS.length + (t.minutes ? ', about ' + t.minutes + ' min' : '') + '</div></header>';
   x += '<div class="lvl-narrow lvl-narrow-host" style="margin:6px 0"></div>';
   const prereq = t.uses.filter(u => TMAP[u.split('#')[0]]);
-  if (F.linking && prereq.length) x += '<div class="chips" style="margin:8px 0"><span class="small muted">Builds on</span>' + prereq.map(u => topicLink(u)).join('') + '</div>';
+  if (F.linking && prereq.length) x += chapterLinks('Builds on', prereq, id => t.direct.includes(id));
   if (t.goals && t.goals.length) x += '<div class="objectives"><div class="box-h">Learning objectives</div><p class="small muted">By the end of this ' + unit + ' you can:</p><ul>' + t.goals.map(g => '<li>' + mdi(g) + '</li>').join('') + '</ul></div>';
   x += '<div class="chap-body" style="--cn:&quot;' + t.num + '&quot;;--cr:&quot;' + ROMAN(t.num) + '&quot;">' + blocksHTML(t.blocks) + '</div>';
   if (F.examples && t.examples && t.examples.length) x += '<h2 id="a-examples">Worked examples</h2>' + t.examples.map((ex, i) => exampleHTML(ex, i, t)).join('');
@@ -1169,7 +1190,7 @@ function viewTopic(t) {
   const tail = h('div');
   let y = '';
   if (F.flashcards && (t.flashcards || []).length) y += '<a class="btn" href="#cards--' + t.id + '">Review this ' + unit + '’s ' + t.flashcards.length + ' flashcards</a> ';
-  if (F.linking && t.usedBy.length) y += '<div class="chips" style="margin-top:14px"><span class="small muted">Used later in</span>' + t.usedBy.map(u => topicLink(u)).join('') + '</div>';
+  if (F.linking && t.usedBy.length) y += chapterLinks('Used later in', t.usedBy, id => TMAP[id].direct.includes(t.id));
   tail.innerHTML = '<div class="row" style="margin-top:22px">' + '<button class="btn' + (S.done.has(t.id) ? '' : ' pri') + '" id="doneBtn" type="button">' + (S.done.has(t.id) ? '✓ Marked as done' : 'Mark ' + unit + ' as done') + '</button>' + y + '</div>' +
     '<nav class="pnav" aria-label="Topic navigation">' + (prev ? '<a href="#t-' + prev.id + '"><small>Previous ' + unit + '</small>' + esc(prev.title) + '</a>' : '<span></span>') + (next ? '<a class="nx" href="#t-' + next.id + '"><small>Next ' + unit + '</small>' + esc(next.title) + '</a>' : '') + '</nav>';
   v.append(tail);
@@ -1209,10 +1230,11 @@ function viewPractice() {
   const v = h('div'); v.append(h('h1', {}, 'Practice quiz'), h('p', {class: 'lead'}, 'Mixed questions with instant feedback. Pick the topics and how many questions you want.'));
   const chosen = new Set(TOPICS.map(t => t.id)); let n = 10, wrongOnly = false;
   const setup = h('div', {class: 'card'}); v.append(setup); const area = h('div'); v.append(area);
-  const chips = h('div', {class: 'chips'}, TOPICS.filter(t => QUIZ.some(q => q.topic === t.id)).map(t => { const b = h('button', {class: 'chip acc', type: 'button', 'aria-pressed': 'true'}, t.num + '. ' + t.title); b.addEventListener('click', () => { if (chosen.has(t.id)) { chosen.delete(t.id); b.className = 'chip'; b.setAttribute('aria-pressed', 'false'); } else { chosen.add(t.id); b.className = 'chip acc'; b.setAttribute('aria-pressed', 'true'); } }); return b; }));
+  const chips = h('div', {class: 'chips'}, TOPICS.filter(t => QUIZ.some(q => q.topic === t.id)).map(t => { const b = h('button', {class: 'chip acc', type: 'button', 'aria-pressed': 'true'}, t.num + '. ' + t.title); b.set = on => { chosen[on ? 'add' : 'delete'](t.id); b.className = on ? 'chip acc' : 'chip'; b.setAttribute('aria-pressed', String(on)); }; b.addEventListener('click', () => b.set(!chosen.has(t.id))); return b; }));
+  const every = (text, on) => h('button', {class: 'btn sm', type: 'button', onclick: () => $$('button', chips).forEach(b => b.set(on))}, text);
   const seg = h('div', {class: 'seg'}, [5, 10, 20].map(k => h('button', {type: 'button', 'aria-pressed': String(k === n), onclick: e => { n = k; $$('button', seg).forEach(b => b.setAttribute('aria-pressed', String(b === e.target))); }}, k + ' questions')));
   const wo = h('label', {class: 'row small'}, h('input', {type: 'checkbox', onchange: e => wrongOnly = e.target.checked}), 'Only questions I got wrong or haven’t tried');
-  setup.append(h('div', {class: 'small muted', style: 'font-weight:700'}, UNITS), chips, h('div', {class: 'row', style: 'margin-top:12px'}, seg, wo), h('div', {style: 'margin-top:12px'}, h('button', {class: 'btn pri', type: 'button', onclick: start}, 'Start')));
+  setup.append(h('div', {class: 'row', style: 'margin-bottom:8px'}, h('span', {class: 'small muted', style: 'font-weight:700'}, UNITS), every('All', true), every('None', false)), chips, h('div', {class: 'row', style: 'margin-top:12px'}, seg, wo), h('div', {style: 'margin-top:12px'}, h('button', {class: 'btn pri', type: 'button', onclick: start}, 'Start')));
   function start() {
     let pool = QUIZ.filter(q => chosen.has(q.topic) && (!wrongOnly || !(S.qstats[q.qid] && S.qstats[q.qid].ok)));
     if (!pool.length) { area.innerHTML = '<div class="callout note"><div class="ct">No questions match</div>Try more topics or untick the filter.</div>'; return; }
