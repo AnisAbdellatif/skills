@@ -70,7 +70,7 @@ def sha(path):
 
 
 def files(repo, aims=("correctness",), only=None):
-    out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", repo, "-c", "core.quotepath=off", "ls-files"], capture_output=True, text=True, check=True).stdout
     for p in sorted(out.splitlines()):
         if only is not None and p not in only:
             continue
@@ -205,13 +205,13 @@ def selftest():
         run("init", "-q")
         src = {"a/x.rs": "fn alpha() {}\n" * 10, "a/y.rs": "fn beta() {}\n",
                "src/lock.rs": "unsafe { libc::flock(0, 0) }\nlet m = Mutex::new(0);\nstd::fs::write(p, b)\n",
-               "Cargo.lock": "x\n", "README.md": "doc\n"}
+               "Cargo.lock": "x\n", "README.md": "doc\n", "z/prüfung.py": "x = 1\n"}
         for p, body in src.items():
             os.makedirs(os.path.join(repo, os.path.dirname(p)), exist_ok=True)
             open(os.path.join(repo, p), "w").write(body)
         run("add", "-A")
         shards = plan(repo, audit, budget=11)
-        assert [f[0] for s in shards for f in s] == ["a/x.rs", "a/y.rs", "src/lock.rs"], shards
+        assert [f[0] for s in shards for f in s] == ["a/x.rs", "a/y.rs", "src/lock.rs", "z/prüfung.py"], shards
         assert [f[0] for f in files(repo, only={"a/y.rs"})] == ["a/y.rs"]
         assert open(os.path.join(audit, "shards", "index.tsv")).readline().startswith("shard-02\thigh")
         m = lambda n, body: open(os.path.join(audit, f"manifest-shard-01-r{n}.tsv"), "w").write(body)

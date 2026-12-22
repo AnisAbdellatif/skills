@@ -13,10 +13,10 @@ Read `references/aims.md` (what each aim changes), `references/prompts.md` (temp
 Take the target from the request; never default to the whole repo. If no target is stated, ask once (commit? PR? branch? paths?). Only audit everything when the user says so ("whole repo", "full audit").
 | Request | Scope files (`$AUDIT/scope.txt`, one path per line) | Also write |
 |---|---|---|
-| commit `<sha>` / range `a..b` | `git diff --name-only --diff-filter=d <range>` (a commit: `<sha>^..<sha>`) | `$AUDIT/scope.diff` |
+| commit `<sha>` / range `a..b` | `git -c core.quotepath=off diff --name-only --diff-filter=d <range>` (a commit: `<sha>^..<sha>`) | `$AUDIT/scope.diff` |
 | PR `<n>` | `gh pr diff <n> --name-only`, snapshot at the PR head (`gh pr checkout` in a scratch worktree) | `$AUDIT/scope.diff` from `gh pr diff <n>` |
-| branch | `git diff --name-only --diff-filter=d <base>...<branch>` | `$AUDIT/scope.diff` |
-| uncommitted | `git diff --name-only HEAD` | `$AUDIT/scope.diff` |
+| branch | `git -c core.quotepath=off diff --name-only --diff-filter=d <base>...<branch>` | `$AUDIT/scope.diff` |
+| uncommitted | `git -c core.quotepath=off diff --name-only HEAD` | `$AUDIT/scope.diff` |
 | paths / feature | the files under the given paths, or those you find by tracing the feature | none |
 | whole repo | omit `--only` | none |
 For diff scopes the shard reviewer starts from `scope.diff`, then reads the full changed files and what they call or are called by (callers, tests, config). Findings must be in, or caused by, the scoped change. Lens passes and the parity pass also stay on scope: they trace connected code but only report issues the scope touches or introduces. Pre-existing bugs found on the way go in a separate `Out of scope` list. If the scope is tiny (a few files), use lite mode.
