@@ -2,7 +2,7 @@
 """Build a study book: merge book.json + topics/*.json + widgets/*.js into the HTML engine.
 
 Usage:
-  python build.py BOOK_DIR [-o OUT.html] [--offline KATEX_DIST_DIR] [--check] [--lenient]
+  python build.py BOOK_DIR [-o OUT.html] [--offline KATEX_DIST_DIR] [--check] [--lenient] [--force]
 
 BOOK_DIR layout:
   book.json          meta, features, levels, sources, test, bank, and either "topics": [...] objects
@@ -431,6 +431,32 @@ def build(book, widgets, out, offline):
     return len(html.encode('utf-8'))
 
 
+def check_rebuild(book, old, offline):
+    """Compare with the book already built at this place: saved progress is tied to names and positions."""
+    m = re.search(r'<script id="book-data" type="application/json">(.*?)</script>', old, re.S)
+    if not m:
+        return err('rebuild', 'the output file exists and is not a study book')
+    was = json.loads(m[1])
+    a, b = slug(was.get('meta') or {}), slug(book.get('meta') or {})
+    if a != b:
+        err('rebuild', f'the built book saves progress under "{a}", this one under "{b}": all progress would be lost')
+    if 'WEBFONTS = false' in old and not offline:
+        err('rebuild', 'the built book works without internet; add --offline KATEX_DIST to keep that')
+    now = {t.get('id'): t for t in book.get('topics') or []}
+    def moved(where, old_items, new_items, key):
+        x, y = [i.get(key) for i in old_items or []], [i.get(key) for i in new_items or []]
+        n = next((i for i, v in enumerate(x) if v in y and (i >= len(y) or y[i] != v)), None)
+        if n is not None:
+            err('rebuild', f'{where}[{n}] moved: saved progress would count for another one. Keep the order and add new ones at the end')
+    for t in was.get('topics') or []:
+        if t.get('id') not in now:
+            err('rebuild', f'topic "{t.get("id")}" is gone or renamed: its progress would be lost')
+            continue
+        for part, key in (('flashcards', 'front'), ('quiz', 'q')):
+            moved(f'{t["id"]}.{part}', t.get(part), now[t['id']].get(part), key)
+    moved('bank', was.get('bank'), book.get('bank'), 'q')
+
+
 def js_syntax_check(widgets):
     node = shutil.which('node')
     if not node:
@@ -455,10 +481,15 @@ def main():
     ap.add_argument('--offline', metavar='KATEX_DIST', help='inline KaTeX from this dist folder so the book works without internet')
     ap.add_argument('--check', action='store_true', help='validate only, do not write the HTML')
     ap.add_argument('--lenient', action='store_true', help='treat missing examples as warnings')
+    ap.add_argument('--force', action='store_true', help='replace a built book even if saved progress or offline use is lost')
     a = ap.parse_args()
     book, widgets = load(a.book_dir)
     stats = validate(book, widgets, a.lenient)
     js_syntax_check(widgets)
+    out = a.out or os.path.join(a.book_dir, 'index.html')
+    if os.path.exists(out) and not a.force:
+        with open(out, encoding='utf-8') as f:
+            check_rebuild(book, f.read(), a.offline or a.check)
     for w in warnings: print('WARN  ', w)
     for e in errors: print('ERROR ', e)
     q = stats['questions']
@@ -471,7 +502,6 @@ def main():
     if a.check:
         print('Content is valid.')
         return
-    out = a.out or os.path.join(a.book_dir, 'index.html')
     size = build(book, widgets, out, a.offline)
     print(f'Built {out} ({size/1024:.0f} KB){" with offline math" if a.offline else ""}. {len(warnings)} warning(s).')
 

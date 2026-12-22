@@ -35,6 +35,31 @@ class Validator(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(want, errors(change))
 
+    def test_rebuild_protects_progress(self):
+        built = lambda b: '<script id="book-data" type="application/json">' + json.dumps(b) + '</script>'
+        old, _ = build.load(HERE / 'example-book')
+        t = lambda b: b['topics'][0]
+        for name, change, want in [
+            ('same', lambda b: None, ''),
+            ('added at the end', lambda b: (t(b)['flashcards'].append({'front': 'n'}), t(b)['quiz'].append({'q': 'n'})), ''),
+            ('text corrected', lambda b: t(b)['flashcards'][0].update(front='better words'), ''),
+            ('last one removed', lambda b: t(b)['flashcards'].pop(), ''),
+            ('card inserted', lambda b: t(b)['flashcards'].insert(0, {'front': 'n'}), 'flashcards[0] moved'),
+            ('question removed', lambda b: t(b)['quiz'].pop(0), 'quiz[1] moved'),
+            ('topic renamed', lambda b: t(b).update(id='other'), 'gone or renamed'),
+            ('book renamed', lambda b: b['meta'].update(id='other'), 'all progress'),
+        ]:
+            with self.subTest(name):
+                new = copy.deepcopy(old)
+                change(new)
+                build.errors.clear()
+                build.check_rebuild(new, built(old), False)
+                self.assertEqual(len(build.errors), bool(want), build.errors)
+                self.assertIn(want, ''.join(build.errors))
+        build.errors.clear()
+        build.check_rebuild(old, built(old) + 'const WEBFONTS = false;', False)
+        self.assertIn('--offline', build.errors[0])
+
     def test_slug(self):
         self.assertEqual([build.slug(m) for m in ({'id': 'a-b', 'title': 'T'}, {'title': 'Big  Idea!'}, {})], ['a-b', 'big-idea-', 'book'])
 

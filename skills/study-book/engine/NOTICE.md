@@ -6,7 +6,7 @@ https://github.com/atharva557/teach-me-everything (commit 860e704, MIT, see `LIC
 Ours: `looks.css` (all looks except the base tokens), `modes.js` (looks, icons, study modes, the switch for quizzes, search, save as PDF, backup, shortcuts), `test_looks.py`, `test_build.py`.
 
 Local changes, for re-syncing:
-- `build.py`: finds its files next to itself, inlines `looks.css` and `modes.js` into the template, knows six looks; asks for ELI5 text only when the book offers that level; `--offline` books load no web fonts; `meta.id` is required.
+- `build.py`: finds its files next to itself, inlines `looks.css` and `modes.js` into the template, knows six looks; asks for ELI5 text only when the book offers that level; `--offline` books load no web fonts; `meta.id` is required; a rebuild that would lose progress or offline use needs `--force`.
 - `check_book.py`: `--browser PATH`; also opens the PDF page and switches quizzes off; also tries every look and study mode, and measures text contrast in every look, light and dark.
 - `template.html`: typed numbers are read with a decimal comma, thousands separators and units; a saved test that no longer fits the book is removed; two placeholders (`/*__LOOKS_CSS__*/`, `/*__MODES_JS__*/`) replace its look CSS and `LOOKS`; the duplicated `prefers-color-scheme` blocks are gone because JS always sets `data-theme`; every block has an anchor id; a link inside the open chapter scrolls instead of rebuilding it; chapter outline in the contents; icons instead of emoji; search button; printing always uses the light theme; small drawings are not enlarged past 1.3 times their size; `http` code is not coloured as a program; darker string and number colours.
 - `subjects.md`: one file name.
