@@ -17,8 +17,9 @@ from bs4 import BeautifulSoup          # installed with markdownify
 from markdownify import markdownify
 
 # Page chrome that costs tokens but carries no CV/job content
-NOISE = ["script", "style", "noscript", "svg", "iframe", "form", "button",
-         "nav", "header", "footer", "aside", "img", "picture", "video"]
+# (not "header" or "form": the job title is often in one, and some sites wrap the whole page in a form)
+NOISE = ["script", "style", "noscript", "svg", "iframe", "button", "input", "select", "textarea",
+         "nav", "footer", "aside", "img", "picture", "video"]
 
 
 def load(src):
