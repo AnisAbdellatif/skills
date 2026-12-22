@@ -54,6 +54,16 @@ class StudyState(unittest.TestCase):
         self.book({'order': ['growth'], 'features': {'examples': False, 'quizzes': False}})
         self.assertIn('1 problem', self.cov({'ch1': 'growth'})[1])
 
+    def test_coverage_names_sources_without_notes(self):
+        self.book({'order': ['growth'], 'sources': [{'id': 'a', 'title': 'A'}, {'id': 'b', 'title': 'B'}]})
+        notes = Path(self.d) / '.study' / 'notes'
+        notes.mkdir()
+        (notes / 'a.md').write_text('A')
+        code, out = self.cov({'ch1': 'growth'})
+        self.assertEqual(code, 0)  # a book made before notes existed still passes
+        self.assertIn('NOTE source "b"', out)
+        self.assertNotIn('source "a"', out)
+
     def test_blocked_state_is_not_overwritten(self):
         p = Path(self.d) / '.study' / 'cards.json'
         p.write_text('{oops')

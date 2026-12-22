@@ -2,6 +2,8 @@
 
 Everything the engine shows comes from JSON. This file lists every field. `engine/example-book/` uses nearly all of them.
 
+Changing the engine: finished books are rebuilt with it, without their sources. New fields are optional; never rename, remove or reinterpret one.
+
 ## Contents
 1. Inline markup (used in every text field)
 2. book.json

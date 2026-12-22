@@ -83,6 +83,9 @@ def coverage(a):
             bad.append(f'topic "{t}": fewer than {min_ex} worked examples')
         if feats.get('quizzes', True) and not x.get('quiz'):
             bad.append(f'topic "{t}": no quiz questions')
+    for s in b.get('sources') or []:
+        if not (Path(a.book) / '.study' / 'notes' / f'{s.get("id")}.md').exists():
+            print(f'NOTE source "{s.get("id")}": no .study/notes/{s.get("id")}.md, so a later change may need the source again')
     for x in bad:
         print('FAIL', x)
     print(f'{len(bad)} problem(s)' if bad else 'coverage ok')

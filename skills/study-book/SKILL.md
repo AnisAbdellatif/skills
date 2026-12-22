@@ -1,6 +1,6 @@
 ---
 name: study-book
-description: Turn any topic or study material (PDFs, notes, slides, past papers) into a verified, interactive study book (one HTML file, offline if asked) and optionally tutor from it across sessions. Use when the user says "teach me X", "make a study guide/book/course/flashcards/quiz from this", "help me prepare for an exam", or wants to learn something with checks, spaced review and progress that survives between sessions.
+description: Turn any topic or study material (PDFs, notes, slides, past papers) into a verified, interactive study book (one HTML file, offline if asked) and optionally tutor from it across sessions. Use when the user says "teach me X", "make a study guide/book/course/flashcards/quiz from this", "help me prepare for an exam", "update/rebuild my study book", or wants to learn something with checks, spaced review and progress that survives between sessions.
 ---
 
 # study-book
@@ -11,11 +11,19 @@ Book = **content JSON + engine**. Never hand-write the HTML. Schema: `references
 
 Commands below are relative to this skill's folder: replace `<skill>` with its path. `<dir>` is the book's folder.
 
-## Workflow
+## Book already exists? Update it, do not start over
+If `<dir>/book.json` exists, skip the workflow below and do only what the change needs. The sources were read once; their facts are in the topics and in `.study/notes/`.
+- **Skill updated, or another look or feature switch:** step 8 only. Build with `--offline` again if the old `index.html` contains `WEBFONTS = false`. If the new build reports errors, fix the named JSON fields.
+- **More of something** (ELI5 text, cards, questions, examples): write it from the topic's JSON and the notes, then steps 6-8 for what changed. Open a source only for a fact missing from both, only at that section, and add it to the notes.
+- **New or changed source:** read that source only, update its notes and `coverage.json`, change the topics it maps to, then steps 6-8.
+
+The reader's progress hangs on `meta.id`, topic ids and the position of cards and questions: keep the ids, add new cards and questions at the end.
+
+## Workflow (new book)
 
 1. **Intake** (`references/intake.md`): purpose, look, delivery, plus the exam pattern when there is an exam. Max 3 questions; if unanswered, use the defaults and say so in one line. A diagnostic is optional: if declined, start provisional. Never publish anything publicly without an explicit yes in this conversation.
 2. **Workspace**: `<work>/<slug>/` with `book.json`, `topics/`, `widgets/`, `.study/` (state). `python3 <skill>/scripts/study_state.py init <dir>`.
-3. **Sources first**: with material, it is the syllabus: cover all of it, in its order, cite `[^id:p. 12]`. With a topic only, search authoritative sources and read what you cite. Never invent a source, page or quote. Use training memory for search terms only, not as evidence. Unread material is never implied as checked.
+3. **Sources first**: with material, it is the syllabus: cover all of it, in its order, cite `[^id:p. 12]`. With a topic only, search authoritative sources and read what you cite. Never invent a source, page or quote. Use training memory for search terms only, not as evidence. Unread material is never implied as checked. While reading, write `.study/notes/<source id>.md` (`references/state.md`), so that no later change needs the source again.
 4. **Outline + coverage map**: 4-12 topics of 10-30 min (>15: offer volumes). Write `.study/coverage.json`: every source section → topic id, or `skipped: reason`. With a topic only, the sections are the subtopics your sources treat as core. Exam purpose: weight topics by cited evidence (lectures, past-paper frequency), never invented percentages; no evidence = Medium, flagged.
 5. **Write topics one at a time** using the skeleton in `references/pedagogy.md`. After each: `python3 <skill>/engine/build.py <dir> --check`. Fix errors before the next topic.
 6. **Verify before building**: re-derive every worked example and answer key independently; run any code example and every code exercise (tests must fail on the starter and pass on the solution; a broken test is worse than none); check each cited fact against the page you read. Unverified claims go in `.study/unknowns.md`, not in the book.
