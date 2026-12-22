@@ -135,6 +135,9 @@ def changes(old, new, path=""):
                 yield "- %s" % p
             else:
                 yield from changes(old[k], new[k], p)
+    elif old != new and path.endswith(".environment"):  # a value may be a secret nobody marked as one
+        a, b = ({str(e.get("name")): e for e in v or []} for v in (old, new))
+        yield "~ %s: %s" % (path, ", ".join(sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))) or "order")
     elif old != new:
         yield "~ %s: %s -> %s" % (path, short(old), short(new))
 
@@ -161,7 +164,7 @@ def write_atomic(path, data):
 def backup(path):
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     dst = "%s.bak.t3ps.%s" % (path, stamp)
-    with open(path, "rb") as a, open(dst, "wb") as b:
+    with open(path, "rb") as a, open(dst, "wb", opener=lambda p, flags: os.open(p, flags, 0o600)) as b:
         b.write(a.read())
     for old in sorted(glob.glob(path + ".bak.t3ps.*"))[:-KEEP_BACKUPS]:
         os.unlink(old)

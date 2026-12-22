@@ -100,6 +100,15 @@ class MergeTest(unittest.TestCase):
         self.assertNotIn(SECRET, json.dumps(sync.merge(TARGET, bad)))
 
 
+class ChangesTest(unittest.TestCase):
+    def test_environment_values_are_not_printed(self):
+        old = json.loads(json.dumps(TARGET))
+        old["providerInstances"]["claudeAgent"]["environment"].append({"name": "UNMARKED", "value": SECRET})
+        out = "\n".join(sync.changes(old, sync.merge(old, sync.extract(SOURCE))))
+        self.assertNotIn(SECRET, out)
+        self.assertIn("claudeAgent.environment: CLAUDE_CODE_SUBAGENT_MODEL", out)
+
+
 class ApplyTest(unittest.TestCase):
     def test_apply_writes_backup_and_is_idempotent(self):
         d = tempfile.mkdtemp()
@@ -112,7 +121,9 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(sync.read(path), TARGET)
         self.assertEqual(sync.apply(path, payload, dry_run=False), 0)
         self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
-        self.assertEqual(len([n for n in os.listdir(d) if ".bak.t3ps." in n]), 1)
+        baks = [n for n in os.listdir(d) if ".bak.t3ps." in n]
+        self.assertEqual(len(baks), 1)
+        self.assertEqual(oct(os.stat(os.path.join(d, baks[0])).st_mode & 0o777), "0o600")
         self.assertEqual(sync.read(path), sync.merge(TARGET, payload))
         self.assertEqual(sync.apply(path, payload, dry_run=False), 0)
         self.assertEqual(len([n for n in os.listdir(d) if ".bak.t3ps." in n]), 1)
