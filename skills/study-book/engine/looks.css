@@ -128,7 +128,13 @@ kbd{font:600 .85em var(--mono);border:1px solid var(--line);border-bottom-width:
 @page{margin:16mm 14mm 18mm;@bottom-center{content:counter(page);font:9pt sans-serif;color:#555}}
 @media print{
  .printdoc .psec,.printdoc .pchap{break-before:page;margin-top:0}
- h1,h2,h3,h4,.exh,.box-h,.ct,.wtitle,summary{break-after:avoid}
+ h1,h2,h3,h4,.exh,.box-h,.ct,.wtitle,summary,.printdoc :is(.leadin,.sol>b,.cbar,thead){break-after:avoid}
+ /* no page ends with a title or a scrap of what follows: 3 lines stay together, and a title moves on unless there is room for a few lines (an invisible box that takes no space). check_book.py checks this */
+ .printdoc{orphans:3;widows:3}.printdoc .sol>b{display:block}
+ .printdoc :is(h1,h2,h3,h4,summary){break-inside:avoid}
+ .printdoc :is(h1,h2,h3,h4,summary)::after{content:'';display:block;height:7rem;margin-bottom:-7rem;break-inside:avoid}
+ .printdoc :is(ol:not(.steps)>li,ul>li,tr):is(:first-child,:nth-last-child(2)):not(:last-child),.printdoc :is(h2+.pans,.pans>div>:first-child),.printdoc .cl:is(:nth-child(-n+2),:nth-last-child(2),:nth-last-child(3)):not(:last-child){break-after:avoid}
+ .printdoc :is(.wcap,.mblock .lbl,.sol,.answer,li>ul,li>ol){break-before:avoid}
  .printdoc :is(.card.q,.mblock,.wbox,figure,tr,.answer,ol.steps>li){break-inside:avoid}
  .printdoc :is(.tw,.mblock){overflow:visible}.printdoc .mblock.ovf::after{content:none}
  .printdoc :is(.ctl,input[type=range],.wbox .btn){display:none}

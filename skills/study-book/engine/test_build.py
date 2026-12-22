@@ -1,5 +1,5 @@
 """The validator must reject broken books, and typed numbers must be read the way people write them (needs node)."""
-import copy, json, re, shutil, subprocess, unittest
+import copy, json, re, shutil, subprocess, sys, types, unittest, zlib
 from pathlib import Path
 
 import build
@@ -15,6 +15,39 @@ def errors(change):
     build.errors.clear(); build.warnings.clear()
     build.validate(book, widgets, False)
     return '\n'.join(build.errors)
+
+
+
+class PdfPages(unittest.TestCase):
+    def ends(self, *blocks):
+        """Reports for blocks given as (kind, page, first line, last line), in px, on pages of 996 px."""
+        sys.modules.setdefault('playwright.sync_api', types.SimpleNamespace(sync_playwright=None))  # only the browser part needs it
+        sys.modules.setdefault('playwright', types.ModuleType('playwright'))
+        from check_book import page_ends
+        pdf = b'1 0 obj\n<</Length 9>>\nstream\n' + zlib.compress(b'.24 0 0 -.24 0 842.88 cm\nq\n3.125 0 0 3.125 165.6 187.5 cm\n') + b'\nendstream\n'
+        for n in (2, 3):
+            pdf += b'%d 0 obj\n<</Type /Page\n/MediaBox [0 0 595.92 842.88]\n/Contents 1 0 R>>\nendobj\n' % n
+        out = []
+        for i, (kind, page, a, b) in enumerate(blocks):
+            for k, y in (('a', a), ('b', b)):
+                p, y = (page + 1, y - 996) if y > 996 else (page, y)
+                pdf += b'/zz-%s%d [%d 0 R /XYZ 0 %.2f 0]\n' % (k.encode(), i, p + 2, 842.88 - y * .75)
+            out.append({'text': kind, 'lh': 24, 'h': 0, 'title': kind == 'title', 'box': False, 'leadin': kind == 'leadin', 'section': page if kind == 'chapter' else 0})
+        return page_ends(out, b'\n' + pdf)
+
+    def test_page_ends(self):
+        for name, blocks, want in [
+            ('title last', [('text', 0, 0, 900), ('title', 0, 950, 950), ('text', 1, 0, 80)], 'a title:'),
+            ('announcing line last', [('leadin', 0, 950, 950), ('text', 1, 0, 80)], 'announces'),
+            ('one line of a longer text', [('text', 0, 965, 1040), ('text', 1, 90, 90)], 'one line'),
+            ('title and one line', [('title', 0, 900, 900), ('text', 0, 940, 940), ('text', 1, 0, 80)], 'scrap'),
+            ('title and four lines', [('title', 0, 800, 800), ('text', 0, 840, 912), ('text', 1, 0, 80)], ''),
+            ('title at the top of the next page', [('text', 0, 0, 900), ('title', 0, 993, 993), ('text', 1, 40, 80)], ''),
+            ('end of a chapter', [('text', 0, 0, 40), ('title', 0, 60, 60), ('chapter', 1, 0, 80)], ''),
+        ]:
+            with self.subTest(name):
+                got = self.ends(*blocks)
+                self.assertTrue(want in got[0] if want and got else not (want or got), got)
 
 
 class Validator(unittest.TestCase):

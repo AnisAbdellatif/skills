@@ -203,6 +203,8 @@ function viewPrint(id) {
   // the ids the links point at, so that they work inside the PDF. shortcut: drawings in two chapters that reuse one svg id share the first one's marker or gradient; prefix the ids when that shows
   $$('.pchap', doc).forEach(s => $$('[id^="a-"]', s).forEach(e => { if (!e.closest('svg')) e.id = s.id + '--' + e.id.slice(2); }));
   $$('details.sol', doc).forEach(d => d.replaceWith(h('div', {class: 'sol'}, h('b', {}, 'Solution'), d.lastElementChild))); $$('details', doc).forEach(d => { d.open = true; });
+  // a line that only announces what follows ("Then:", a bold subtitle, one line under a title) stays with it across a page break
+  $$('p', doc).forEach(e => { const t = e.textContent.trim(), b = e.firstElementChild, up = e.previousElementSibling || e.parentElement.previousElementSibling; if (/:$/.test(t) || (t.length < 100 && up && /^H[2-4]$/.test(up.tagName)) || (b && /^(B|STRONG)$/.test(b.tagName) && b.textContent.trim() === t)) e.classList.add('leadin'); });
   const cited = new Set($$('a.cite', doc).map(a => a.getAttribute('href')));
   if (F.citations && (one ? cited.size : SOURCES.length)) {
     const src = viewSources(); src.className = 'psec'; $$(':scope>ol>li', src).forEach((li, k) => { li.value = k + 1; li.id = 'sources--' + SOURCES[k].id; if (one && !cited.has('#' + li.id)) li.remove(); }); doc.append(src);
