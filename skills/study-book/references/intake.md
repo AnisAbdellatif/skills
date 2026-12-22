@@ -19,7 +19,7 @@ Ask only when it matters: deadline and hours per week; level and weak spots; the
 | `manual` | Dense, wide page, yellow chapter tab, signal-word panels | Work, reference |
 | `contrast` | High contrast, large type, solid lines, Atkinson Hyperlegible | Low vision, bright sun. Chosen by itself when the reader's system asks for more contrast |
 
-Every look has light and dark. The book also has study modes the reader switches on the page: Read, Skim, Step by step, Focus, Listen, search (`/`) and keyboard shortcuts (`?`). Nothing to configure.
+Every look has light and dark. The book also has study modes the reader switches on the page: Read, Skim, Step by step, Focus, Listen, search (`/`) and keyboard shortcuts (`?`). Settings can switch all quizzes, tests and flashcards off, and "Save as PDF" in the contents prints a chapter or the whole book. Nothing to configure.
 
 ## Purpose profiles
 

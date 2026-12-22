@@ -5,7 +5,7 @@ Usage:
   python check_book.py path/to/index.html [--shots DIR] [--quick] [--browser PATH]
 
 Opens every page (home, each topic at every level, flashcards, practice, test, glance sheet,
-patterns, sources) at a desktop and a phone size and reports:
+patterns, sources, the page for saving as PDF) at a desktop and a phone size and reports:
   - JavaScript errors and console errors
   - interactives that failed to load, and stepper input errors
   - pages wider than the phone screen (sideways scrolling)
@@ -13,7 +13,8 @@ patterns, sources) at a desktop and a phone size and reports:
   - text with too little contrast, in every look, light and dark (desktop pass)
   - math that did not render (only when KaTeX could load)
 It also starts a test, answers a question, submits, and checks the results page. Then it tries
-every look with every study mode (step by step, skim, focus, search) in the first chapter.
+every look with every study mode (step by step, skim, focus, search) in the first chapter, and
+switches quizzes, tests and flashcards off and on again.
 With --shots it saves screenshots so you can look at them with an image viewer.
 Exit code 1 if anything is broken.
 """
@@ -48,6 +49,16 @@ MODES = '''async () => {
   key('/'); const q = $('.find input'); q.value = StudyBook.book.topics[0].title.split(' ')[0]; q.dispatchEvent(new Event('input'));
   if (!$('.find li a')) out.push('search does not find the first chapter by its title');
   else { q.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); await wait(); if ($('.find')) out.push('search does not close'); }
+  return out; }'''
+
+
+# with the switch in Settings off, no page offers a quiz, a test or a card, and an old link to one opens the home page
+PRACTICE = '''async () => {
+  const out = [], $ = s => document.querySelector(s), wait = () => new Promise(r => setTimeout(r, 120)), has = 'a[href^="#cards"],a[href="#practice"],a[href="#test"],.card.q';
+  const set = on => { $('#setBtn').click(); const b = $('#practiceSeg button:' + (on ? 'first' : 'last') + '-child'); if (b) b.click(); $('#setBtn').click(); return b; };
+  if (!set(false)) return out;
+  for (const r of ['t-' + StudyBook.book.topics[0].id, 'cards', 'practice', 'test', 'print', 'home']) { location.hash = r; await wait(); if ($(has)) out.push('quizzes switched off, but #' + r + ' still shows ' + $(has).outerHTML.slice(0, 80)); }
+  set(true); if (!$(has)) out.push('quizzes do not come back when switched on');
   return out; }'''
 
 
@@ -114,9 +125,9 @@ def main():
             page.goto(url + '#home')
             page.wait_for_timeout(600)
             info = page.evaluate('() => ({topics: (StudyBook.book.topics||[]).map(t=>t.id), levels: Array.from(document.querySelectorAll("#lvlWide button")).length, katex: !!window.katex})')
-            routes = ['#home'] + ['#t-' + t for t in info['topics']] + ['#cards', '#practice', '#test', '#glance', '#patterns', '#sources']
+            routes = ['#home'] + ['#t-' + t for t in info['topics']] + ['#cards', '#practice', '#test', '#glance', '#patterns', '#sources', '#print']
             if a.quick:
-                routes = routes[:3] + routes[-6:]
+                routes = routes[:3] + routes[-7:]
             nlev = max(1, info['levels'])
             for r in routes:
                 levels = range(nlev) if r.startswith('#t-') and not a.quick else [0]
@@ -177,6 +188,8 @@ def main():
                 wide = page.evaluate('() => document.documentElement.scrollWidth > innerWidth + 2')
                 for b in (['page is wider than the screen'] if wide else []) + page.evaluate(MODES) + logs:
                     problems.append(f'[{label}] look {look}: {b}')
+            if info['topics']:
+                problems += [f'[{label}] {b}' for b in page.evaluate(PRACTICE)]
             ctx.close()
         br.close()
     if not info['katex']:

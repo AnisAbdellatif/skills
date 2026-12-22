@@ -34,6 +34,13 @@ const ICONS = {
   focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z', bulb: 'M9 18h6M10 21h4M8 14a6 6 0 118 0l-1 2H9z'};
 const ic = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[n] + '"/></svg>';
 
+/* ---------- quizzes, tests and flashcards can be switched off by the reader (Settings) ---------- */
+const HAS = {quizzes: F.quizzes, flashcards: F.flashcards, test: F.test}; // what the book offers
+S.practice = store.get('practice', true) !== false;
+const applyPractice = () => Object.keys(HAS).forEach(k => { F[k] = HAS[k] && S.practice; });
+function setPractice(on) { S.practice = on; store.set('practice', on); applyPractice(); rerender(); }
+applyPractice();
+
 /* ---------- anchors: every block, example and heading gets one, so search and the outline can link to it ---------- */
 { let n = 0; const walk = bs => (bs || []).forEach(b => { b._id = '_' + (++n); walk(b.blocks); }); TOPICS.forEach(t => { walk(t.blocks); walk(t.examples); }); }
 const anchorId = b => b.id || b._id;
@@ -182,6 +189,32 @@ function openSearch() {
   root.replaceChildren(bg); inp.focus();
 }
 
+/* ---------- save as PDF: one chapter or the whole book on one page, printed by the browser ---------- */
+let PRINT_EX = true; // exercises and answers included
+const exerciseHTML = (q, i) => '<div class="card q"><div class="qt"><b>Q' + (i + 1) + '.</b> ' + qText(q) + '</div>' + (q.options ? '<ul class="popts">' + q.options.map((o, k) => '<li><b>' + LET[k] + '</b><span>' + mdi(o) + '</span></li>').join('') + '</ul>' + (q.type === 'multi' ? '<p class="small muted">Select all that apply.</p>' : '') : '<div class="pline' + (q.type === 'short' ? ' long' : '') + '">' + (q.unit ? esc(q.unit) : '') + '</div>') + '</div>';
+const answerHTML = (q, i) => '<div class="pans"><b>Q' + (i + 1) + '</b><div>' + md(answerText(q)) + (q.points ? '<ul>' + q.points.map(p => '<li>' + mdi(p) + '</li>').join('') + '</ul>' : '') + (q.why ? '<p><b>Why:</b> ' + mdi(q.why) + '</p>' : '') + (q.solution ? stepsHTML(q.solution) : '') + (q.note ? '<p><b>Careful:</b> ' + mdi(q.note) + '</p>' : '') + '</div></div>';
+function viewPrint(id) {
+  const m = BOOK.meta || {}, one = TMAP[id], ts = one ? [one] : TOPICS, quiz = t => F.quizzes ? t.quiz || [] : [], hasEx = ts.some(t => quiz(t).length), ex = hasEx && PRINT_EX;
+  const doc = h('div', {class: 'printdoc'}); let x = one ? '' : titleHTML() + (m.intro ? '<div class="blk">' + md(pick(m.intro, 'text')) + '</div>' : '') + '<h2>Contents</h2><ol class="toc">' + TOPICS.map(t => '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><b>' + esc(t.title) + '</b></a></li>').join('') + '</ol>';
+  ts.forEach(t => { CUR = t.id; // links inside the chapter are worded as "this chapter"
+    x += '<section class="pchap" id="t-' + t.id + '">' + (one ? '<p class="small muted">' + esc(m.title || '') + '</p>' : '') + chapterHTML(t) + (ex && quiz(t).length ? '<h2 id="a-quiz">Exercises</h2>' + quiz(t).map(exerciseHTML).join('') : '') + '</section>'; });
+  if (ex) x += '<section class="psec"><h1>Answers</h1>' + ts.filter(t => quiz(t).length).map(t => { CUR = t.id; return (one ? '' : '<h2>' + esc(t.num + '. ' + t.title) + '</h2>') + quiz(t).map(answerHTML).join(''); }).join('') + '</section>';
+  CUR = null; doc.innerHTML = x;
+  // the ids the links point at, so that they work inside the PDF. shortcut: drawings in two chapters that reuse one svg id share the first one's marker or gradient; prefix the ids when that shows
+  $$('.pchap', doc).forEach(s => $$('[id^="a-"]', s).forEach(e => { if (!e.closest('svg')) e.id = s.id + '--' + e.id.slice(2); }));
+  $$('details.sol', doc).forEach(d => d.replaceWith(h('div', {class: 'sol'}, h('b', {}, 'Solution'), d.lastElementChild))); $$('details', doc).forEach(d => { d.open = true; });
+  const cited = new Set($$('a.cite', doc).map(a => a.getAttribute('href')));
+  if (F.citations && (one ? cited.size : SOURCES.length)) {
+    const src = viewSources(); src.className = 'psec'; $$(':scope>ol>li', src).forEach((li, k) => { li.value = k + 1; li.id = 'sources--' + SOURCES[k].id; if (one && !cited.has('#' + li.id)) li.remove(); }); doc.append(src);
+  } else if (m.disclaimer) doc.append(h('p', {class: 'small muted', html: mdi(m.disclaimer)}));
+  const sel = h('select', {'aria-label': 'What to save', onchange: () => { location.hash = '#print' + (sel.value ? '--' + sel.value : ''); }}, h('option', {value: ''}, 'Whole book'), TOPICS.map(t => h('option', {value: t.id, selected: t === one}, t.num + '. ' + t.title)));
+  return h('div', {}, h('div', {class: 'card noprint'}, h('h1', {style: 'margin-top:0'}, 'Save as PDF'),
+    h('p', {}, FRAMED ? 'To save a PDF, open the book in its own browser tab.' : 'Choose what to include. In the print window, pick “Save as PDF” as the printer. The PDF uses the look and the level chosen now.'),
+    h('div', {class: 'lvl-narrow lvl-narrow-host', style: 'margin:6px 0 10px'}, levelSeg()),
+    h('div', {class: 'row'}, h('div', {style: 'flex:1 1 220px;max-width:340px'}, sel), hasEx ? h('label', {class: 'row small'}, h('input', {type: 'checkbox', checked: PRINT_EX, onchange: e => { PRINT_EX = e.target.checked; rerender(); }}), 'Exercises, with answers at the end') : null,
+      FRAMED ? null : h('button', {class: 'btn pri', type: 'button', id: 'pdfBtn', html: ic('print') + ' Save as PDF', onclick: () => document.fonts.ready.then(() => window.print())}))), doc);
+}
+
 /* ---------- progress backup: move between devices, or hand it to the tutor (study_state.py import) ---------- */
 const PKEYS = ['done', 'qstats', 'cards', 'tests', 'last'], BACKUP = 'study-book-progress';
 function toast(msg) { const t = h('div', {class: "toast noprint", role: 'status'}, msg); document.body.append(t); setTimeout(() => t.remove(), 5000); }
@@ -205,7 +238,7 @@ function backupRow() {
 }
 
 /* ---------- keyboard ---------- */
-const showKeys = () => modal('Keyboard shortcuts', '<dl class="keys">' + [['/', 'Search the book'], ['F', 'Focus mode on or off'], ['← →', 'Previous or next part, in Step by step'], ['Space', 'Flip a flashcard'], ['1 to 4', 'Grade a flashcard: again, hard, good, easy'], ['Esc', 'Close, stop reading, leave focus']].map(([k, d]) => '<dt><kbd>' + k + '</kbd></dt><dd>' + d + '</dd>').join('') + '</dl>');
+const showKeys = () => modal('Keyboard shortcuts', '<dl class="keys">' + [['/', 'Search the book'], ['F', 'Focus mode on or off'], ['← →', 'Previous or next part, in Step by step'], ['Space', 'Flip a flashcard'], ['1 to 4', 'Grade a flashcard: again, hard, good, easy'], ['Esc', 'Close, stop reading, leave focus']].filter(([, d]) => F.flashcards || !/flashcard/.test(d)).map(([k, d]) => '<dt><kbd>' + k + '</kbd></dt><dd>' + d + '</dd>').join('') + '</dl>');
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('#modal-root').firstChild) return; if ($('#pop-root').firstChild) { $('#pop-root').innerHTML = ''; $('#setBtn').setAttribute('aria-expanded', 'false'); $('#setBtn').focus(); } else if (VOICE) hush(); else if (document.body.classList.contains('focus')) setFocus(false); else closeNav(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || $('#modal-root').firstChild || e.target.closest('input,textarea,select,[contenteditable]')) return;

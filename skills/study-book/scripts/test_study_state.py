@@ -13,7 +13,7 @@ def run(*a):
 class StudyState(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
-        self.book({'order': ['growth']})
+        self.book({'meta': {'id': 'my-book'}, 'order': ['growth']})
         self.topic({})
         run('init', self.d)
 
@@ -93,7 +93,7 @@ class StudyState(unittest.TestCase):
         f = Path(self.d) / 'p.json'
         run('grade', self.d, 'growth:0', 'right')
         self.state('cards.json', {**self.state('cards.json'), 'growth:1': {'box': 1, 'due': (TODAY - dt.timedelta(days=9)).isoformat(), 'reps': 4, 'lapses': 1}})
-        f.write_text(json.dumps({'format': 'study-book-progress', 'done': ['growth', 'gone'], 'qstats': {'growth:0': {'ok': True}},
+        f.write_text(json.dumps({'format': 'study-book-progress', 'book': 'my-book', 'done': ['growth', 'gone'], 'qstats': {'growth:0': {'ok': True}},
                                  'cards': {'growth:0': {'box': 1, 'due': ms(-5)}, 'growth:1': {'box': 3, 'due': ms(4)}, 'gone:0': {'box': 1, 'due': ms(1)}}}))
         self.assertIn('1 newer card', run('import', self.d, str(f))[1])
         c = self.state('cards.json')
@@ -102,7 +102,8 @@ class StudyState(unittest.TestCase):
         self.assertNotIn('gone:0', c)
         self.assertIn('growth: taught (quiz 1/1)', run('status', self.d)[1])
         before = (Path(self.d) / '.study' / 'cards.json').read_text()
-        for bad in ('{}', '[]', 'x', '{"format": "study-book-progress", "cards": {"growth:0": {"box": 99, "due": 1}}}'):
+        for bad in ('{}', '[]', 'x', '{"format": "study-book-progress", "book": "my-book", "cards": {"growth:0": {"box": 99, "due": 1}}}',
+                    '{"format": "study-book-progress", "book": "other", "done": ["growth"]}', '{"format": "study-book-progress", "done": ["growth"]}'):
             f.write_text(bad)
             self.assertNotEqual(run('import', self.d, str(f))[0], 0, bad)
         self.assertEqual((Path(self.d) / '.study' / 'cards.json').read_text(), before)

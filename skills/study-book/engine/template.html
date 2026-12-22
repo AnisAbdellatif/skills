@@ -530,7 +530,8 @@ function applyFont() {
   r.classList.toggle('spaced', !!S.spaced);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-addEventListener('beforeprint', () => document.documentElement.setAttribute('data-theme', 'light')); addEventListener('afterprint', applyTheme);
+addEventListener('beforeprint', () => { document.documentElement.setAttribute('data-theme', 'light'); themeCbs.forEach(cb => { try { cb(); } catch (e) {} }); }); // drawings on a canvas repaint too
+ addEventListener('afterprint', applyTheme);
 applyTheme(); // now, so the first paint already has the right colours
 
 /* ================= math: KaTeX + words ================= */
@@ -934,11 +935,22 @@ SB.widget('stepper', { mount(el, p, api) {
 
 /* ================= questions ================= */
 const LET = 'ABCDEFGHIJ';
+/* the numbers a typed answer can mean: 3.5, 3,5, 1,234.5, 1.234,5, 2e3, 2×10^3, with or without the unit. "1,234" can be two numbers, "1/2" is none */
+function readNum(r, unit) {
+  let s = String(r).replace(/\s+/g, '').replace(/−/g, '-'); const u = String(unit || '').replace(/\s+/g, ''), out = [];
+  if (u && s.toLowerCase().endsWith(u.toLowerCase())) s = s.slice(0, -u.length);
+  s = s.replace(/%$/, '').replace(/[×x*·]10\^\(?([-+]?\d+)\)?$/i, 'e$1');
+  if (!s.includes(',')) out.push(s);
+  if (/^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) out.push(s.replace(/,/g, ''));
+  if (/^[-+]?(\d*|\d{1,3}(\.\d{3})+),\d+(e[-+]?\d+)?$/i.test(s)) out.push(s.replace(/\./g, '').replace(',', '.'));
+  return out.filter(x => /^[-+.\de]*\d[-+.\de]*$/i.test(x)).map(Number).filter(Number.isFinite);
+}
+const NUM_HELP = 'Type one number, such as 3.5 or 1200.';
 function gradeQ(q, r) {
   if (r == null || r === '' || (Array.isArray(r) && !r.length)) return null;
   if (q.type === 'mcq') return r === q.answer;
   if (q.type === 'multi') { const a = [...q.answer].sort().join(','), b = [...r].sort().join(','); return a === b; }
-  if (q.type === 'numeric') { const v = parseFloat(String(r).replace(/,/g, '').replace('−', '-')); if (!isFinite(v)) return false; const tol = q.tolerance != null ? q.tolerance : Math.max(1e-9, Math.abs(q.answer) * 0.005); return Math.abs(v - q.answer) <= tol; }
+  if (q.type === 'numeric') { const tol = q.tolerance != null ? q.tolerance : Math.max(1e-9, Math.abs(q.answer) * 0.005); return readNum(r, q.unit).some(v => Math.abs(v - q.answer) <= tol); }
   return null; // short: self-graded
 }
 function answerText(q) {
@@ -979,7 +991,7 @@ function questionCard(q0, qid, opts) {
       if (q.type === 'multi') body.append(h('div', {class: 'row', style: 'margin-top:10px'}, h('span', {class: 'small muted'}, 'Select all that apply.'), h('button', {class: 'btn sm pri', type: 'button', onclick: () => { if (!r.length) return; const ok = gradeQ(q, r); $$('.opt', body).forEach((x, k) => { x.disabled = true; x.classList.remove('sel'); x.classList.add(q.answer.includes(k) ? 'ok' : r.includes(k) ? 'bad' : 'dim'); }); fb.innerHTML = feedbackHTML(q, ok, r); fb.append(retry()); renderMath(fb); finish(ok); }}, 'Check')));
     } else if (q.type === 'numeric') {
       const inp = h('input', {type: 'text', inputmode: 'decimal', placeholder: 'Your answer', 'aria-label': 'Your answer'});
-      const chk = () => { if (!inp.value.trim()) return; const ok = gradeQ(q, inp.value); inp.disabled = true; fb.innerHTML = feedbackHTML(q, ok, inp.value); fb.append(retry()); renderMath(fb); finish(ok); };
+      const chk = () => { if (!inp.value.trim()) return; if (!readNum(inp.value, q.unit).length) { fb.innerHTML = '<p class="small" role="status">' + NUM_HELP + '</p>'; return; } const ok = gradeQ(q, inp.value); inp.disabled = true; fb.innerHTML = feedbackHTML(q, ok, inp.value); fb.append(retry()); renderMath(fb); finish(ok); };
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk(); });
       body.append(h('div', {class: 'numrow'}, inp, q.unit ? h('span', {}, q.unit) : null, h('button', {class: 'btn sm pri', type: 'button', onclick: chk}, 'Check')));
     } else {
@@ -1017,6 +1029,8 @@ function openSettings() {
     h('div', {class: 'lab'}, 'Font'), (x => (x.classList.add('wrap'), x))(seg(Object.entries(FONTS).filter(x => WEBFONTS || !x[1].url).map(([k, f]) => [k, f.label]), S.font, v => { S.font = v; store.set('font', v); applyTheme(); })),
     h('p', {class: 'small muted', style: 'margin:4px 0 0'}, 'Style uses the look’s own fonts. Verdana has wide, clear letters.' + (WEBFONTS ? ' Atkinson Hyperlegible is designed for low vision, Lexend to make reading easier; both need internet the first time.' : '')),
     h('div', {class: 'lab'}, 'Letter and line spacing'), seg([[false, 'Normal'], [true, 'Wider']], S.spaced, v => { S.spaced = v; store.set('spaced', v); applyTheme(); }),
+    HAS.quizzes || HAS.flashcards || HAS.test ? [h('div', {class: 'lab'}, 'Quizzes, tests and flashcards'), h('div', {id: 'practiceSeg'}, seg([[true, 'On'], [false, 'Off']], S.practice, setPractice)), h('p', {class: 'small muted', style: 'margin:4px 0 0'}, 'Off hides them everywhere in the book. Your results are kept.')] : null,
+    h('div', {class: 'lab'}, 'Save as PDF'), h('div', {class: 'row'}, [CUR ? ['#print--' + CUR, 'This ' + unit] : null, ['#print', 'Whole book']].filter(Boolean).map(([href, l]) => h('a', {class: 'btn sm', href, onclick: () => { root.innerHTML = ''; $('#setBtn').setAttribute('aria-expanded', 'false'); }}, l))),
     h('div', {class: 'lab'}, 'Your progress'), h('div', {class: 'row'}, backupRow(), h('button', {class: 'btn sm', type: 'button', onclick: async () => { root.innerHTML = ''; const ok = await modal('Reset progress?', '<p>This clears finished topics, quiz results, flashcard schedules and test history for this book on this device.</p>', [{label: 'Cancel', value: false}, {label: 'Reset', value: true, pri: true}]); if (ok) { ['done', 'qstats', 'cards', 'tests', 'testRun', 'last'].forEach(k => store.del(k)); S.done = new Set(); S.qstats = {}; S.cards = {}; S.last = null; rerender(); } }}, 'Reset')),
     h('p', {class: 'small muted', style: 'margin:12px 0 0'}, 'Tap any formula to read it in words. Progress is saved in this browser only.'), h('button', {class: 'btn sm', type: 'button', style: 'margin-top:10px', onclick: () => { root.innerHTML = ''; showKeys(); }}, 'Keyboard shortcuts'));
   root.replaceChildren(pop); $('#setBtn').setAttribute('aria-expanded', 'true');
@@ -1032,14 +1046,14 @@ function navHTML(active) {
   let x = a('#home', '<span class="n">' + ic('home') + '</span><span>Home</span>', active === 'home');
   x += '<div class="grp">Contents</div>' + (TOPICS.length > 8 ? '<input type="search" id="navFilter" placeholder="Filter ' + esc(UNITS.toLowerCase()) + '…" aria-label="Filter ' + esc(UNITS.toLowerCase()) + '">' : '');
   x += TOPICS.map(t => a('#t-' + t.id, '<span class="n">' + t.num + '</span><span>' + esc(t.title) + '</span>' + (S.done.has(t.id) ? '<span class="ck" aria-label="done">✓</span>' : ''), active === 't:' + t.id) + (active === 't:' + t.id ? outlineHTML(t) : '')).join('');
-  x += '<div class="grp">Practice &amp; revise</div>';
+  x += '<div class="grp">' + (F.quizzes || F.flashcards || F.test ? 'Practice &amp; revise' : 'Revise') + '</div>';
   if (F.flashcards && CARDS.length) x += a('#cards', '<span class="n">' + ic('cards') + '</span><span>Flashcards' + (dueN ? ' <span class="chip acc">' + dueN + ' due</span>' : '') + '</span>', active === 'cards');
   if (F.quizzes && QUIZ.length) x += a('#practice', '<span class="n">' + ic('quiz') + '</span><span>Practice quiz</span>', active === 'practice');
   if (F.test && QUIZ.length) x += a('#test', '<span class="n">' + ic('clock') + '</span><span>Test mode</span>', active === 'test');
   if (F.glance) x += a('#glance', '<span class="n">' + ic('sheet') + '</span><span>' + PUR.glance + '</span>', active === 'glance');
   if (F.patterns) x += a('#patterns', '<span class="n">' + ic('pattern') + '</span><span>Patterns &amp; tricks</span>', active === 'patterns');
   if (F.citations && SOURCES.length) x += a('#sources', '<span class="n">' + ic('book') + '</span><span>Sources</span>', active === 'sources');
-  return x;
+  return x + a('#print', '<span class="n">' + ic('print') + '</span><span>Save as PDF</span>', active === 'print');
 }
 function setNav(active) {
   const nav = $('#nav'); nav.innerHTML = navHTML(active); const f = $('#navFilter');
@@ -1073,28 +1087,30 @@ function render(same) {
   else if (v === 'glance' && F.glance) { view = viewGlance(); active = 'glance'; }
   else if (v === 'patterns' && F.patterns) { view = viewPatterns(); active = 'patterns'; }
   else if (v === 'sources') { view = viewSources(a); active = 'sources'; }
+  else if (v === 'print') { view = viewPrint(a); active = 'print'; }
   else { view = viewHome(); active = 'home'; }
   main.replaceChildren(view); setNav(active); hydrate(main); applyView();
   if (same) { /* keepPlace holds the position */ }
-  else if (CUR && b) jump('a-' + b);
+  else if (CUR && b && document.getElementById('a-' + b)) jump('a-' + b); // a link to exercises that are switched off opens the top
   else if (v === 'sources' && a) { const el = document.getElementById('src-' + a); if (el) { el.scrollIntoView({block: 'center'}); el.classList.add('flash'); } }
   else { scrollTo(0, 0); main.focus({preventScroll: true}); }
-  onScroll(); document.title = (v === 't' && TMAP[a] ? TMAP[a].title + ' · ' : '') + ((BOOK.meta && BOOK.meta.title) || 'Study book');
+  onScroll(); document.title = ((v === 't' || v === 'print') && TMAP[a] ? TMAP[a].title + ' · ' : '') + ((BOOK.meta && BOOK.meta.title) || 'Study book');
 }
 addEventListener('hashchange', () => { const n = parseHash(); if (n[0] === 't' && n[1] === CUR && n[2]) { ROUTE = n; jump('a-' + n[2]); } else render(false); }); // a link inside this chapter must not reset its quiz
 
 /* ================= views ================= */
+function titleHTML() { const m = BOOK.meta || {}; return '<header class="titlepage"><div class="tp-sub">' + esc(m.subject || 'Study book') + (m.audience ? ' (' + esc(m.audience) + ')' : '') + '</div><h1><span>' + esc(m.title || 'Study book') + '</span></h1>' + (m.subtitle ? '<p class="lead">' + mdi(m.subtitle) + '</p>' : '') + '<span class="orn" aria-hidden="true">◆ ◆ ◆</span></header>'; }
 function viewHome() {
   const m = BOOK.meta || {}; const v = h('div'); const pct = TOPICS.length ? Math.round(S.done.size / TOPICS.length * 100) : 0;
-  const qAns = QUIZ.filter(x => S.qstats[x.qid]), qOk = qAns.filter(x => S.qstats[x.qid].ok);
-  let x = '<header class="titlepage"><div class="tp-sub">' + esc(m.subject || 'Study book') + (m.audience ? ' (' + esc(m.audience) + ')' : '') + '</div><h1><span>' + esc(m.title || 'Study book') + '</span></h1>' + (m.subtitle ? '<p class="lead">' + mdi(m.subtitle) + '</p>' : '') + '<span class="orn" aria-hidden="true">◆ ◆ ◆</span></header>';
+  const shown = F.quizzes || F.test ? QUIZ : [], qAns = shown.filter(x => S.qstats[x.qid]), qOk = qAns.filter(x => S.qstats[x.qid].ok);
+  let x = titleHTML();
   x += '<div class="lvl-narrow lvl-narrow-host" style="margin:6px 0 10px"></div>';
   x += '<div class="card"><div class="spread"><b>Your progress</b><span class="small muted">' + S.done.size + ' of ' + TOPICS.length + ' ' + esc(UNITS.toLowerCase()) + ' done' + (qAns.length ? ', quiz ' + qOk.length + '/' + qAns.length + ' correct' : '') + '</span></div>' + (TOPICS.length > 40 ? '<div class="prog" style="margin-top:8px"><i style="width:' + pct + '%"></i></div>' : '<div class="segs" aria-hidden="true">' + TOPICS.map(t => '<i title="' + esc(t.num + '. ' + t.title) + '" class="' + (S.done.has(t.id) ? 'full' : qAns.some(q => q.topic === t.id) ? 'part' : '') + '"></i>').join('') + '</div>') + '<div class="row" style="margin-top:12px">' +
     (TOPICS.length ? '<a class="btn pri" href="#t-' + esc(S.last && TMAP[S.last] ? S.last : TOPICS[0].id) + '">' + (S.last && TMAP[S.last] ? 'Continue: ' + esc(TMAP[S.last].title) : 'Start learning') + '</a>' : '') +
     (F.flashcards && CARDS.length ? '<a class="btn" href="#cards">Flashcards (' + dueCards().length + ' due)</a>' : '') + (F.test && QUIZ.length ? '<a class="btn" href="#test">Take a test</a>' : '') + (F.glance ? '<a class="btn" href="#glance">' + PUR.glance + '</a>' : '') + '</div></div>';
   if (m.intro) x += '<div class="blk">' + md(pick(m.intro, 'text')) + '</div>';
   if (m.howTo !== false) x += '<details class="more blk"><summary>How to use this book</summary><ul><li><b>Pick a level</b> at the top: Simple, Detailed (every step explained) or ELI5 (analogies, no jargon).</li><li>Each ' + unit + ' has explanations, ' + (F.examples ? 'solved examples (try them first!), ' : '') + (F.quizzes ? 'a practice quiz, ' : '') + 'and key points.</li>' + (F.linking ? '<li>Links like “Uses: ' + UNIT + ' 1” link to earlier ideas a step depends on.</li>' : '') + '<li>Tap any formula to see it written in words.</li>' + (F.flashcards ? '<li>Flashcards repeat the cards you find hard more often.</li>' : '') + (F.test ? '<li>Test mode is timed and gives a topic-by-topic report.</li>' : '') + '</ul></details>';
-  x += '<h2>Contents</h2><ol class="toc">' + TOPICS.map(t => { const qs = QUIZ.filter(q => q.topic === t.id), a2 = qs.filter(q => S.qstats[q.qid]), ok = a2.filter(q => S.qstats[q.qid].ok); return '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><span><span class="trow"><b>' + esc(t.title) + '</b><i class="dots"></i><span class="tm">' + (S.done.has(t.id) ? '<span class="done">✓ done</span>' : (t.minutes ? t.minutes + ' min' : '')) + '</span></span>' + (t.summary ? '<small>' + mdi(t.summary) + '</small>' : '') + (a2.length ? '<small>Quiz: ' + ok.length + '/' + qs.length + ' correct</small>' : '') + '</span></a></li>'; }).join('') + '</ol>';
+  x += '<h2>Contents</h2><ol class="toc">' + TOPICS.map(t => { const qs = shown.filter(q => q.topic === t.id), a2 = qs.filter(q => S.qstats[q.qid]), ok = a2.filter(q => S.qstats[q.qid].ok); return '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><span><span class="trow"><b>' + esc(t.title) + '</b><i class="dots"></i><span class="tm">' + (S.done.has(t.id) ? '<span class="done">✓ done</span>' : (t.minutes ? t.minutes + ' min' : '')) + '</span></span>' + (t.summary ? '<small>' + mdi(t.summary) + '</small>' : '') + (a2.length ? '<small>Quiz: ' + ok.length + '/' + qs.length + ' correct</small>' : '') + '</span></a></li>'; }).join('') + '</ol>';
   if (F.map && TOPICS.length > 2 && TOPICS.some(t => t.uses.length)) x += '<h2>How the ' + esc(UNITS.toLowerCase()) + ' connect</h2><p class="small muted">An arrow means the later ' + unit + ' uses the earlier one. Tap one to open it.</p><div class="map">' + topicMap() + '</div>';
   v.innerHTML = x; const host = $('.lvl-narrow-host', v); if (host && levelSeg()) host.append(levelSeg()); return v;
 }
@@ -1115,8 +1131,7 @@ function exampleHTML(ex, i, t) {
   return '<div class="card ex"' + ' id="a-' + esc(anchorId(ex)) + '"'  + '><div class="exh"><span class="exn">Example ' + t.num + '.' + (i + 1) + '</span>' + (ex.title ? '<span class="ext">' + mdi(ex.title) + '</span>' : '') + (dl ? '<span class="diff ' + esc(ex.difficulty) + '">' + esc(dl) + '</span>' : '') + (ex.source ? cite(ex.source) : '') + '</div>' +
     md(pick(ex, 'problem')) + blocksHTML(ex.blocks) + usesHTML(ex.uses) + '<div class="tryfirst noprint">Try it yourself first, then check the solution.</div><details class="sol"><summary class="btn sm pri" style="list-style:none;width:max-content"><span class="s1">Show solution</span><span class="s2">Hide solution</span></summary><div style="margin-top:10px">' + stepsHTML(ex.steps || []) + (ex.answer ? '<div class="answer"><b>Answer:</b> ' + mdi(ex.answer) + '</div>' : '') + (ex.check ? '<div class="why"><b>Check:</b> ' + mdi(ex.check) + '</div>' : '') + '</div></details></div>';
 }
-function viewTopic(t) {
-  const v = h('div'); const prev = TOPICS[t.num - 2], next = TOPICS[t.num];
+function chapterHTML(t) {
   let x = '<header class="opener"><div class="chap-no"><span>' + esc(UNIT) + '</span><b class="ar">' + t.num + '</b><b class="ro">' + ROMAN(t.num) + '</b></div><h1><span>' + esc(t.title) + '</span></h1>' + (t.summary ? '<p class="lead">' + mdi(t.summary) + '</p>' : '') + '<div class="crumb">' + t.num + ' of ' + TOPICS.length + (t.minutes ? ', about ' + t.minutes + ' min' : '') + '</div></header>';
   x += '<div class="lvl-narrow lvl-narrow-host" style="margin:6px 0"></div>';
   const prereq = t.uses.filter(u => TMAP[u.split('#')[0]]);
@@ -1125,7 +1140,11 @@ function viewTopic(t) {
   x += '<div class="chap-body" style="--cn:&quot;' + t.num + '&quot;;--cr:&quot;' + ROMAN(t.num) + '&quot;">' + blocksHTML(t.blocks) + '</div>';
   if (F.examples && t.examples && t.examples.length) x += '<h2 id="a-examples">Worked examples</h2>' + t.examples.map((ex, i) => exampleHTML(ex, i, t)).join('');
   if (t.keyPoints && t.keyPoints.length) x += '<div class="summary-box" id="a-summary"><div class="box-h">' + esc(UNIT) + ' summary</div><ul>' + t.keyPoints.map(k => '<li>' + mdi(k) + '</li>').join('') + '</ul>' + (t.formulas && t.formulas.length ? '<div class="small muted" style="font-weight:700;margin-top:10px">Formulas</div>' + t.formulas.map(f => '<div class="mblock"><span class="m md" data-tex="' + esc(f.tex) + '"' + (f.say ? ' data-say="' + esc(f.say) + '"' : '') + '></span>' + (f.label ? '<span class="lbl">' + mdi(f.label) + '</span>' : '') + '</div>').join('') : '') + '</div>';
-  v.innerHTML = x; const host = $('.lvl-narrow-host', v); if (host && levelSeg()) host.append(levelSeg());
+  return x;
+}
+function viewTopic(t) {
+  const v = h('div'); const prev = TOPICS[t.num - 2], next = TOPICS[t.num];
+  v.innerHTML = chapterHTML(t); const host = $('.lvl-narrow-host', v); if (host && levelSeg()) host.append(levelSeg());
   $('.lvl-narrow-host', v).after(toolsBar());
   const qs = QUIZ.filter(q => q.topic === t.id && !q.bank);
   if (F.quizzes && qs.length) { v.append(h('h2', {id: 'a-quiz'}, 'Exercises: check yourself')); qs.forEach((qq, i) => v.append(questionCard(qq.q, qq.qid, {label: 'Q' + (i + 1)}))); }
@@ -1224,8 +1243,14 @@ function scoreTest(run) {
   return {total, max, per, perSec, pending};
 }
 let TIMER = null;
+/* a saved test still fits the book: its questions exist and its answers point at options they have */
+function fits(it) {
+  const x = QBY(it.qid); if (!x) return false; const q = x.q, r = it.r, n = (q.options || []).length, ok = i => Number.isInteger(i) && i >= 0 && i < n;
+  return (!it.p || it.p.length === n) && (q.type === 'multi' ? Array.isArray(r) && r.every(ok) : r == null || (q.type === 'mcq' ? ok(r) : typeof r === 'string'));
+}
 function viewTest() {
   const v = h('div'); let run = store.get('testRun', null); if (run && run.submitted) run = null;
+  if (run && !run.secs.every(s => s.items.every(fits))) { run = null; store.del('testRun'); toast('The book has changed, so your unfinished test was removed.'); }
   const cfg = testConfig();
   if (!run) { setupScreen(); return v; }
   v.append(liveScreen(run)); return v;
@@ -1257,7 +1282,7 @@ function liveScreen(run) {
     qbox.innerHTML = '<div class="card q"><div class="qh"><span class="chip acc">Q' + (k + 1) + ' of ' + all.length + '</span><span>' + esc(s.name) + '</span><span>' + s.marks + ' mark' + (s.marks > 1 ? 's' : '') + (s.negative ? ' · −' + s.negative + ' if wrong' : '') + '</span></div><div class="qt">' + qText(q) + '</div><div class="ans"></div><div class="row" style="margin-top:14px"><button class="btn sm" type="button" data-a="prev">‹ Previous</button><button class="btn sm" type="button" data-a="mark">' + (it.mk ? '★ Unmark' : '☆ Mark for review') + '</button><button class="btn sm" type="button" data-a="clear">Clear response</button><button class="btn sm pri" type="button" data-a="next">Save &amp; next ›</button></div></div>';
     const A = $('.ans', qbox);
     if (q.type === 'mcq' || q.type === 'multi') { const ol = h('div', {class: 'opts'}); q.options.forEach((o, i) => { const sel = q.type === 'mcq' ? it.r === i : it.r.includes(i); const b = h('button', {class: 'opt' + (sel ? ' sel' : ''), type: 'button', html: '<span class="lt">' + LET[i] + '</span><span class="tx">' + mdi(o) + '</span>'}); b.addEventListener('click', () => { if (q.type === 'mcq') it.r = it.r === i ? null : i; else { const x = it.r.indexOf(i); if (x >= 0) it.r.splice(x, 1); else it.r.push(i); } save(); drawQ(); drawPal(); drawBar(); }); ol.append(b); }); A.append(ol); if (q.type === 'multi') A.append(h('p', {class: 'small muted'}, 'Select all that apply.')); }
-    else if (q.type === 'numeric') { const inp = h('input', {type: 'text', inputmode: 'decimal', value: it.r == null ? '' : it.r, placeholder: 'Type a number', 'aria-label': 'Your answer'}); inp.addEventListener('input', () => { it.r = inp.value; save(); drawPal(); drawBar(); }); A.append(h('div', {class: 'numrow'}, inp, q.unit ? h('span', {}, q.unit) : null)); }
+    else if (q.type === 'numeric') { const inp = h('input', {type: 'text', inputmode: 'decimal', value: it.r == null ? '' : it.r, placeholder: 'Type a number', 'aria-label': 'Your answer'}); const help = h('p', {class: 'small', role: 'status'}), chk = () => { help.textContent = inp.value.trim() && !readNum(inp.value, q.unit).length ? NUM_HELP : ''; }; inp.addEventListener('input', () => { it.r = inp.value; save(); drawPal(); drawBar(); }); inp.addEventListener('change', chk); chk(); A.append(h('div', {class: 'numrow'}, inp, q.unit ? h('span', {}, q.unit) : null), help); }
     else { const ta = h('textarea', {placeholder: 'Write your answer. You will compare it with the model answer after submitting.', 'aria-label': 'Your answer'}); ta.value = it.r || ''; ta.addEventListener('input', () => { it.r = ta.value; save(); drawPal(); drawBar(); }); A.append(ta); }
     $$('[data-a]', qbox).forEach(b => b.addEventListener('click', () => { const a = b.dataset.a;
       if (a === 'mark') { it.mk = !it.mk; save(); drawQ(); drawPal(); return; }

@@ -21,7 +21,7 @@ Commands below are relative to this skill's folder: replace `<skill>` with its p
 6. **Verify before building**: re-derive every worked example and answer key independently; run any code example and every code exercise (tests must fail on the starter and pass on the solution; a broken test is worse than none); check each cited fact against the page you read. Unverified claims go in `.study/unknowns.md`, not in the book.
 7. **Coverage gate**: `python3 <skill>/scripts/study_state.py coverage <dir>` must pass (every section mapped or skipped with a reason; every topic mapped, with goals, examples and a quiz). Fix, do not waive.
 8. **Build**: `python3 <skill>/engine/build.py <dir> -o <dir>/index.html`. The default loads KaTeX and fonts from the web. For no internet: `npm pack katex@0.19.1 && tar xf katex-0.19.1.tgz`, then add `--offline package/dist`. Smoke test every page, look and mode: `python3 <skill>/engine/check_book.py <dir>/index.html` (needs Playwright; `--browser PATH` for an existing Chrome).
-9. **Deliver** per intake. Finish with 1-2 sentences: coverage, topic/question counts, one next step.
+9. **Deliver** per intake. A PDF: the reader opens "Save as PDF" in the book's contents; no quizzes wanted: Settings has a switch, or set the features to `false` in `book.json`. Finish with 1-2 sentences: coverage, topic/question counts, one next step.
 
 ## Tutoring mode (resume across sessions)
 

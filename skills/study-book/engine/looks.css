@@ -116,6 +116,23 @@ kbd{font:600 .85em var(--mono);border:1px solid var(--line);border-bottom-width:
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--page);padding:10px 16px;border-radius:8px;font-family:var(--ui);max-width:90vw}
 @media (max-width:480px){.tools{flex-wrap:nowrap}.tools .seg{flex:1}.tools .seg button{flex:auto;padding:6px 5px}.tools .btn{padding:4px 10px}.tools .btn span{display:none}#findBtn span{display:none}}
 
+/* ===== save as PDF (#print): the preview on screen and the printed pages ===== */
+.printdoc .noprint,.printdoc .lvl-narrow-host{display:none}
+.printdoc .code .cl{white-space:pre-wrap}
+.printdoc ol.toc a{align-items:baseline}
+.printdoc .psec,.printdoc .pchap{margin-top:3em}
+.popts{list-style:none;padding:0;margin:8px 0}.popts li{display:flex;gap:.8em;margin:5px 0}
+.pline{margin-top:2em;border-bottom:1px solid var(--faint);width:14em;text-align:right}.pline.long{width:auto;height:6em}
+.pans{display:grid;grid-template-columns:3em minmax(0,1fr);margin:12px 0}.pans>div>:first-child{margin-top:0}
+@page{margin:16mm 14mm 18mm;@bottom-center{content:counter(page);font:9pt sans-serif;color:#555}}
+@media print{
+ .printdoc .psec,.printdoc .pchap{break-before:page;margin-top:0}
+ h1,h2,h3,h4,.exh,.box-h,.ct,.wtitle,summary{break-after:avoid}
+ .printdoc :is(.card.q,.mblock,.wbox,figure,tr,.answer,ol.steps>li){break-inside:avoid}
+ .printdoc :is(.tw,.mblock){overflow:visible}.printdoc .mblock.ovf::after{content:none}
+ .printdoc :is(.ctl,input[type=range],.wbox .btn){display:none}
+}
+
 /* ===== modern: cover band, chapter tab, section numbers hung in the margin ===== */
 [data-look=modern] h1{font-weight:800;letter-spacing:-.025em}
 [data-look=modern] .titlepage{text-align:left;background:var(--cover);color:var(--cover-ink);border:0;margin:-22px calc(-1*var(--padx)) 26px;padding:44px var(--padx) 38px}

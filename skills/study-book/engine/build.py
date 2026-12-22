@@ -68,6 +68,11 @@ def load(book_dir):
     return book, widgets
 
 
+def slug(meta):
+    """The name progress is saved under; the same rule as `slug` in template.html."""
+    return re.sub(r'[^a-z0-9]+', '-', str(meta.get('id') or meta.get('title') or 'book').lower())[:40]
+
+
 TEXT_KEYS = ('text', 'simple', 'detailed', 'eli5', 'problem', 'answer', 'why', 'q', 'model', 'hint', 'note',
              'summary', 'caption', 'title', 'label', 'check', 'front', 'back', 'intro', 'subtitle', 'glance')
 
@@ -131,6 +136,8 @@ def validate(book, widgets, lenient):
     meta = book.get('meta') or {}
     if not meta.get('title'):
         err('meta', 'missing title')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', str(meta.get('id') or '')):
+        err('meta', f'"id" must be 1 to 40 lowercase letters, digits and hyphens, and different for every book: progress is saved under it. A book without one used "{slug(meta)}"; keep that name to keep its progress')
     if meta.get('look') is not None and meta.get('look') not in LOOKS:
         err('meta', f'look must be one of {", ".join(LOOKS)}')
     purpose = meta.get('purpose')

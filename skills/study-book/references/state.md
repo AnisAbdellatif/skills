@@ -7,6 +7,6 @@ Written only by `scripts/study_state.py`, except `coverage.json` and `unknowns.m
 - `cards.json`: `{"<topic id>:<index>": {"box": 0-6, "due": "YYYY-MM-DD", "reps": n, "lapses": n}}`. Same ids and boxes (0, 1, 2, 4, 8, 16, 32 days) as the flashcards in the book. A card without an entry is new and due. Add new cards at the end of a topic's list: inserting or reordering shifts the ids.
 - `unknowns.md`: claims not verified; never ship them as fact.
 
-**Book and tutor in step:** progress made in the browser stays there until the learner saves it (Settings → Your progress → Save to a file) and you run `import`. The newer review of a card wins. Finished chapters count as taught, never as more.
+**Book and tutor in step:** progress made in the browser stays there until the learner saves it (Settings → Your progress → Save to a file) and you run `import`. It refuses a file from another book (`meta.id` must match). The newer review of a card wins. Finished chapters count as taught, never as more.
 
 A file that does not parse is blocked: report it and ask the user to restore it; do not recreate over it.

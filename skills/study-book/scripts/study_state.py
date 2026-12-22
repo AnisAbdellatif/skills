@@ -166,7 +166,9 @@ def import_(a):
         assert all(0 <= box < len(BOXES) for box, _ in flips.values())
     except (OSError, ValueError, KeyError, TypeError, AttributeError, AssertionError, OverflowError) as e:
         sys.exit(f'{a.file} is not a study-book progress file ({type(e).__name__}); nothing was changed')
-    _, topics = content(a.book)
+    b, topics = content(a.book)
+    if d.get('book') != build.slug(b.get('meta') or {}):
+        sys.exit(f'{a.file} belongs to another book ({d.get("book")}); nothing was changed')
     p, c, ids, n = load(a.book, 'progress.json'), load(a.book, 'cards.json'), cards(topics), 0
     for t in topics:
         res = [ok for k, ok in quiz.items() if k.rpartition(':')[0] == t]

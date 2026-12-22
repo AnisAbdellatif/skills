@@ -40,7 +40,7 @@ In JSON every backslash is doubled: `"$\\frac{a}{b}$"`. Writing the JSON from Py
 ```json
 {
   "meta": {
-    "id": "daa-unit1",                    // short slug; progress is saved per id
+    "id": "daa-unit1",                    // required, 1 to 40 of a-z, 0-9 and "-"; progress is saved under it, so never change it later
     "title": "Design & Analysis of Algorithms: Unit 1",
     "subtitle": "One line shown under the title.",
     "subject": "Computer Science", "audience": "2nd-year B.Tech",
