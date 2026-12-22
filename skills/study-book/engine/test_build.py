@@ -1,8 +1,8 @@
 """The validator must reject broken books, and typed numbers must be read the way people write them (needs node)."""
-import copy, json, re, shutil, subprocess, sys, types, unittest, zlib
+import contextlib, copy, io, json, re, shutil, subprocess, sys, tempfile, types, unittest, zlib
 from pathlib import Path
 
-import build
+import build, translate
 
 HERE = Path(__file__).parent
 
@@ -95,6 +95,83 @@ class Validator(unittest.TestCase):
 
     def test_slug(self):
         self.assertEqual([build.slug(m) for m in ({'id': 'a-b', 'title': 'T'}, {'title': 'Big  Idea!'}, {})], ['a-b', 'big-idea-', 'book'])
+
+
+class Languages(unittest.TestCase):
+    def test_ready_languages_are_complete(self):
+        ui = translate.ui_texts()
+        self.assertGreater(len(ui), 400)
+        for f in sorted((HERE / 'lang').glob('*.json')):
+            pack = json.loads(f.read_text(encoding='utf-8'))
+            with self.subTest(f.name):
+                self.assertEqual(set(ui) ^ set(pack), set())
+                self.assertEqual({s: p for s in ui if (p := translate.problems(s, pack[s], True))}, {})
+
+    def test_translation_rules(self):
+        for src, out, ok in [
+            ('See [[a|this]] and $n^2$.[^s:p. 1]', 'Siehe [[a|das]] und $n^2$.[^s:S. 1]', True),
+            ('See [[a]].', 'Siehe [[b]].', False), ('A fact.[^s]', 'Eine Tatsache.', False), ('Cost $n^2$', 'Kosten $n^3$', False),
+            (r'$x \text{ if } y = 0.5$', r'$x \text{ falls } y = 0{,}5$', True), ('Run `ls`', 'Starte `dir`', False), ('Pass {0}', 'Durchgang', False), ('Word', '', False),
+        ]:
+            with self.subTest(src):
+                self.assertEqual(not translate.problems(src, out), ok)
+
+    def test_what_is_translated(self):
+        got = translate.texts({'id': 'x-id', 'q': 'Which one?', 'options': ['Red one', '$x^2$', '`ls`'], 'code': 'print it', 'tex': r'x \text{ if } y', 'answer': 1,
+                               'svg': '<svg aria-label="A box"><style>.box{fill:red}</style><text>Big</text><text>n</text></svg>',
+                               'props': {'label': 'Speed', 'options': ['asc'], 'expr': 'sin(x)'}, 'sources': [{'title': 'Paper', 'note': 'Chapter 3'}]})
+        self.assertEqual(got, ['Which one?', 'Red one', r'x \text{ if } y', 'Big', 'A box', 'Speed', 'Chapter 3'])
+
+    def test_todo_add_build_recover(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            d = Path(tmp) / 'book'
+            shutil.copytree(HERE / 'example-book', d)
+            def check(lang):
+                book, widgets = build.load(d)
+                build.errors.clear(); build.warnings.clear()
+                build.check_languages(book, widgets, {lang: {}, **translate.load(d)}, d, False)
+                return '\n'.join(build.errors), book, widgets
+            self.assertIn('have no translation', check('fi')[0])
+            _, book, widgets = check('fi')
+            translate.todo(book, widgets, d, 'fi')
+            lists = [f for f in (d / 'lang/fi.todo').glob('*.json')]
+            self.assertEqual({f.stem for f in lists}, {'ui', 'widgets', 'book', *(t['id'] for t in book['topics'])})
+            for f in lists:
+                f.with_name(f.stem + '.out.json').write_text(json.dumps({k: translate.pseudo(s) for k, s in json.loads(f.read_text(encoding='utf-8')).items()}), encoding='utf-8')
+            f = d / 'lang/fi.todo/ui.out.json'
+            good = f.read_text(encoding='utf-8')
+            f.write_text(json.dumps({**json.loads(good), '1': 'a "quote"'}), encoding='utf-8')
+            self.assertEqual(translate.add(d, 'fi'), 1)
+            self.assertIn('have no translation (ui)', check('fi')[0])
+            f.write_text(good, encoding='utf-8')
+            self.assertEqual(translate.add(d, 'fi'), 0)
+            self.assertFalse((d / 'lang/fi.todo').exists())
+            self.assertEqual(check('fi')[0], '')
+
+            out = d / 'index.html'
+            build.build(book, widgets, out, None, translate.load(d))
+            html = out.read_text(encoding='utf-8')
+            was = translate.load(d)['fi']
+            build.errors.clear(); build.check_rebuild(book, html, False, ['fi'])
+            self.assertEqual(build.errors, [])
+            build.check_rebuild(book, html, False, [])
+            self.assertIn('"fi"', ''.join(build.errors))
+            (d / 'lang/fi.json').unlink()
+            translate.recover(html, d)
+            self.assertEqual({s: x for s, x in was.items() if translate.load(d)['fi'].get(s) != x}, {})
+
+            book['topics'][0]['title'] = 'A corrected title'
+            self.assertEqual(translate.missing(book, widgets, 'fi', was), {book['topics'][0]['id']: ['A corrected title']})
+
+    def test_a_book_in_its_own_language(self):
+        book, widgets = build.load(HERE / 'example-book')
+        for lang, want in (('de-AT', ''), ('fi', 'buttons and labels'), ('en', '')):
+            with self.subTest(lang):
+                book['meta']['language'] = lang
+                build.errors.clear()
+                build.check_languages(book, widgets, {}, '.', False)
+                self.assertIn(want, ''.join(build.errors))
+                self.assertEqual(bool(build.errors), bool(want))
 
 
 @unittest.skipUnless(shutil.which('node'), 'node is not installed')

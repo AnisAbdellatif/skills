@@ -6,6 +6,8 @@ Ask as little as possible: skip what the person already said, at most 3 question
 2. **Which look?** Recommend the one in the profile below → `meta.look`. The reader can switch any time in the book's Settings.
 3. **Where should it go?** The HTML file (default), or also a private Claude artifact. Anything public needs an explicit yes in this conversation, naming the address; warn first if the book reproduces course material.
 
+**Language** → `meta.language`: write the book in the language of the material (topic only: the language the person writes in) and say so. Ask only when the two differ: one of them, or both? More than one language means one is the original and the others are translated (SKILL.md, "Languages").
+
 Ask only when it matters: deadline and hours per week; level and weak spots; the exam pattern (purpose `exam`, or a test they mention); which features to drop (only if they want to customise).
 
 ## Looks
@@ -33,7 +35,7 @@ Every look has light and dark. The book also has study modes the reader switches
 | `features.test` | On, their pattern | On | Off | Off |
 | Flashcards | On | On | 4-5 per topic | Commands, terms, rules |
 
-The engine changes its own wording to match (`Glance sheet`, `Revision sheet`, `Quick recap`, `Cheat sheet`).
+The engine changes its own wording to match, in the book's language (`Glance sheet`, `Revision sheet`, `Quick recap`, `Cheat sheet`).
 
 ## Features
 

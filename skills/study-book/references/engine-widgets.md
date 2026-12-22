@@ -162,7 +162,9 @@ StudyBook.widget('bond-formation', {
 | `api.button(label, onclick, primary)` | a styled button |
 | `api.md(text)`, `api.mdi(text)` | render markup (block or inline), including math |
 | `api.renderMath(node)` | render math inside `node` after you insert `md` output |
-| `api.fmt(number, digits)` | tidy number formatting |
+| `api.t('Pass {0}', i)` | a text in the reader's language (see "Translatable" below); `StudyBook.t` is the same function for recorders |
+| `api.lang` | the language shown now, such as `'de'` |
+| `api.fmt(number, digits)` | tidy number formatting, always with a decimal point, so it can go into TeX |
 | `api.compile(expr, names)` | compile an expression in the plot and calc syntax into a function |
 | `api.color('accent')` | the current value of a theme colour |
 | `api.theme()` | `'light'` or `'dark'` |
@@ -178,6 +180,7 @@ Useful CSS classes: `wbox` (card), `sl` (slider row), `outs` (output tiles), `an
 
 - **Phone first.** It must fit and work in a 340 px wide column with touch alone, and every label must stay readable there (at least 12 px). An SVG with a `viewBox` and `width:100%` scales its text along with everything else, so a 600-unit-wide diagram squeezed into 340 px turns 12 px labels into 7 px. Either draw it at about 340 units wide with `font-size` 12 or more, or redraw it in a vertical layout when the box is narrow (`api.onResize(el, draw)`, then branch on `el.clientWidth < 500`), or put the labels in HTML beside the drawing. Avoid fixed pixel widths; keep tap targets at least 40 px. `check_book.py` flags diagram text under 11 px on a phone.
 - **Theme-aware.** Colour with CSS variables, never hard-coded black or white, so dark mode works. For canvas drawings, read colours with `api.color()` and redraw in `api.onTheme`.
+- **Translatable.** Every text on screen, also `msg`, `R.stat` names, trace rows, thrown errors and `aria-label`, is one whole sentence in `StudyBook.t('Insert key {0} at position {1}.', key, i)`: `translate.py` finds the texts in the source, so the first argument must be a plain quoted string, not a variable or a `${…}` template. Do not build sentences from parts; languages order words differently. Pass formulas in as values. A widget is mounted again when the reader changes the language. A book that will only ever have one language may write its texts directly. To find forgotten ones: `translate.py pseudo <dir>`, build, `check_book.py`, then delete `lang/qps.json`.
 - **Self-contained.** No external libraries, fonts or images from the web; everything ships in the HTML.
 - **No browser dialogs** (`alert`, `confirm`, `prompt`); show messages in the widget.
 - **Clean up.** Stop `setInterval` and `requestAnimationFrame` loops in `destroy` or `api.onCleanup`. Respect `matchMedia('(prefers-reduced-motion: reduce)')` by offering step buttons instead of auto-play.

@@ -6,12 +6,12 @@ const GF = 'https://fonts.googleapis.com/css2?display=swap&family=';
 /* build.py reads the look names from this object.
    sw: swatch [page, ink, accent]; auto: theme used when the reader leaves Theme on Auto (default: the system's) */
 const LOOKS = {
-  modern: {label: 'Modern', sw: ['#fff', '#14202b', '#0b6e75'], url: GF + 'Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800'},
-  notebook: {label: 'Notebook', sw: ['#fff1b0', '#2450b8', '#f0a0a0'], url: GF + 'Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Patrick+Hand'},
-  library: {label: 'Library', auto: 'dark', sw: ['#0f1a2e', '#f3ead6', '#d4af6a'], url: GF + 'Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400'},
-  reader: {label: 'Reader', sw: ['#e6e8e4', '#1d1f1c', '#bcc0b8'], url: GF + 'Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400'},
-  manual: {label: 'Manual', sw: ['#fff', '#12161a', '#ffc91f'], url: GF + 'Barlow:ital,wght@0,400;0,600;0,700;1,400&family=Barlow+Semi+Condensed:wght@500;700'},
-  contrast: {label: 'High contrast', sw: ['#000', '#fff', '#ffe600'], url: GF + 'Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700'}};
+  modern: {label: N('Modern'), sw: ['#fff', '#14202b', '#0b6e75'], url: GF + 'Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800'},
+  notebook: {label: N('Notebook'), sw: ['#fff1b0', '#2450b8', '#f0a0a0'], url: GF + 'Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Patrick+Hand'},
+  library: {label: N('Library'), auto: 'dark', sw: ['#0f1a2e', '#f3ead6', '#d4af6a'], url: GF + 'Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400'},
+  reader: {label: N('Reader'), sw: ['#e6e8e4', '#1d1f1c', '#bcc0b8'], url: GF + 'Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400'},
+  manual: {label: N('Manual'), sw: ['#fff', '#12161a', '#ffc91f'], url: GF + 'Barlow:ital,wght@0,400;0,600;0,700;1,400&family=Barlow+Semi+Condensed:wght@500;700'},
+  contrast: {label: N('High contrast'), sw: ['#000', '#fff', '#ffe600'], url: GF + 'Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700'}};
 const WEBFONTS = __WEBFONTS__; // false in --offline builds: the book then makes no network requests
 const curLook = () => LOOKS[S.look] ? S.look : matchMedia('(prefers-contrast: more)').matches ? 'contrast' : LOOKS[(BOOK.meta || {}).look] ? BOOK.meta.look : 'modern';
 function loadFont(id, url) { if (!WEBFONTS || !url || document.getElementById(id)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = url; l.id = id; document.head.append(l); }
@@ -21,9 +21,9 @@ function applyTheme() {
   r.setAttribute('data-theme', S.theme !== 'auto' ? S.theme : LOOKS[lk].auto || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   r.style.setProperty('--fs', S.fs + 'px'); applyFont(); themeCbs.forEach(cb => { try { cb(); } catch (e) {} });
 }
-const lookPicker = () => h('div', {class: 'looks', role: 'group', 'aria-label': 'Look'}, Object.entries(LOOKS).map(([k, l]) =>
+const lookPicker = () => h('div', {class: 'looks', role: 'group', 'aria-label': T('Look')}, Object.entries(LOOKS).map(([k, l]) =>
   h('button', {type: 'button', 'data-k': k, 'aria-pressed': String(k === curLook()), onclick: e => { S.look = k; store.set('look', k); applyTheme(); $$('button', e.currentTarget.parentNode).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }},
-    h('i', {'aria-hidden': 'true', style: 'background:' + l.sw[0] + ';color:' + l.sw[1] + ';border-color:' + l.sw[2]}, 'Aa'), l.label)));
+    h('i', {'aria-hidden': 'true', style: 'background:' + l.sw[0] + ';color:' + l.sw[1] + ';border-color:' + l.sw[2]}, 'Aa'), T(l.label))));
 
 /* ---------- icons (24px grid, drawn with the text colour) ---------- */
 const ICONS = {
@@ -46,9 +46,9 @@ applyPractice();
 const anchorId = b => b.id || b._id;
 function outlineHTML(t) {
   const L = (t.blocks || []).filter(b => b.type === 'heading' && showAt(b)).map(b => [anchorId(b), b.text]);
-  if (F.examples && (t.examples || []).length) L.push(['examples', 'Worked examples']);
-  if ((t.keyPoints || []).length) L.push(['summary', 'Summary']);
-  if (F.quizzes && (t.quiz || []).length) L.push(['quiz', 'Exercises']);
+  if (F.examples && (t.examples || []).length) L.push(['examples', T('Worked examples')]);
+  if ((t.keyPoints || []).length) L.push(['summary', T('Summary')]);
+  if (F.quizzes && (t.quiz || []).length) L.push(['quiz', T('Exercises')]);
   return L.length < 2 ? '' : '<div class="outline">' + L.map(([id, x]) => '<a href="#t-' + esc(t.id) + '--' + esc(id) + '" data-a="a-' + esc(id) + '">' + mdi(x) + '</a>').join('') + '</div>';
 }
 function jump(id) {
@@ -77,14 +77,14 @@ function keepPlace(fn) {
 }
 
 /* ---------- study modes for a chapter: read (everything), skim (the bones), step (one part at a time) ---------- */
-const MODES = {read: ['Read', 'Everything in the chapter'], skim: ['Skim', 'Openings, key ideas, formulas and the summary'], step: ['Step by step', 'One part at a time']};
+const MODES = {read: [N('Read'), N('Everything in the chapter')], skim: [N('Skim'), N('Openings, key ideas, formulas and the summary')], step: [N('Step by step'), N('One part at a time')]};
 S.view = MODES[store.get('view')] ? store.get('view') : 'read';
 let UNITS_ = [], UNIT_I = store.get('parts', {}); // the part each chapter was left at
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 function toolsBar() {
-  const bar = h('div', {class: 'tools noprint'}, h('div', {class: 'seg', role: 'group', 'aria-label': 'Study mode'}, Object.entries(MODES).map(([k, [l, t]]) => h('button', {type: 'button', title: t, 'data-v': k, 'aria-pressed': String(k === S.view), onclick: () => { keepPlace(() => setView(k)); dropAnchor(); }}, l))));
-  if (canSpeak) bar.append(h('button', {type: 'button', class: 'btn sm', onclick: () => listen(), "aria-label": "Listen", title: "Read this page aloud", html: ic("listen") + " <span>Listen</span>"}));
-  bar.append(h('button', {type: 'button', class: 'btn sm', onclick: () => setFocus(true), "aria-label": "Focus", html: ic("focus") + " <span>Focus</span>", title: 'Hide everything but the page (F)'}));
+  const bar = h('div', {class: 'tools noprint'}, h('div', {class: 'seg', role: 'group', 'aria-label': T('Study mode')}, Object.entries(MODES).map(([k, [l, t]]) => h('button', {type: 'button', title: T(t), 'data-v': k, 'aria-pressed': String(k === S.view), onclick: () => { keepPlace(() => setView(k)); dropAnchor(); }}, T(l)))));
+  if (canSpeak) bar.append(h('button', {type: 'button', class: 'btn sm', onclick: () => listen(), 'aria-label': T('Listen'), title: T('Read this page aloud'), html: ic('listen') + ' <span>' + T('Listen') + '</span>'}));
+  bar.append(h('button', {type: 'button', class: 'btn sm', onclick: () => setFocus(true), 'aria-label': T('Focus'), html: ic('focus') + ' <span>' + T('Focus') + '</span>', title: T('Hide everything but the page (F)')}));
   return bar;
 }
 function setView(v) { S.view = v; store.set('view', v); hush(); $$('.tools [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); applyView(); onScroll(); }
@@ -108,7 +108,7 @@ function applyView() {
   } else if (S.view === 'step') {
     UNITS_ = chapterUnits(root);
     const go = d => { const i = (UNIT_I[CUR] || 0) + d; if (i >= UNITS_.length) { const nx = TOPICS[TMAP[CUR].num]; if (nx) { UNIT_I[nx.id] = 0; location.hash = '#t-' + nx.id; } return; } if (i < 0) return; showUnit(i); dropAnchor(); scrollTo(0, 0); };
-    root.append(h('div', {class: 'dock noprint', id: 'stepDock'}, h('button', {class: 'btn', type: 'button', id: 'stepBack', html: ic('back') + ' Back', onclick: () => go(-1)}), h('span', {class: 'where', 'aria-live': 'polite'}), h('button', {class: 'btn pri', type: 'button', id: 'stepNext', onclick: () => go(1)})));
+    root.append(h('div', {class: 'dock noprint', id: 'stepDock'}, h('button', {class: 'btn', type: 'button', id: 'stepBack', html: ic('back') + ' ' + T('Back'), onclick: () => go(-1)}), h('span', {class: 'where', 'aria-live': 'polite'}), h('button', {class: 'btn pri', type: 'button', id: 'stepNext', onclick: () => go(1)})));
     const seen = SEEN && document.getElementById(SEEN), at = seen ? UNITS_.findIndex(us => us.some(x => x.contains(seen))) : -1;
     showUnit(at >= 0 ? at : Math.min(UNIT_I[CUR] || 0, UNITS_.length - 1));
   }
@@ -117,12 +117,12 @@ function applyView() {
 const dropAnchor = () => { try { if (CUR) history.replaceState(null, '', '#t-' + CUR); } catch (e) {} };
 function showUnit(i) {
   UNIT_I[CUR] = i; store.set('parts', UNIT_I); hush(); UNITS_.forEach((us, k) => us.forEach(el => el.classList.toggle('off', k !== i)));
-  const last = i === UNITS_.length - 1, nx = $('#stepNext'); $('#stepBack').disabled = !i; $('#stepDock .where').textContent = 'Part ' + (i + 1) + ' of ' + UNITS_.length;
-  nx.innerHTML = (last ? 'Next ' + esc(unit) : 'Next') + ' ' + ic('fwd'); nx.disabled = last && !TOPICS[TMAP[CUR].num];
+  const last = i === UNITS_.length - 1, nx = $('#stepNext'); $('#stepBack').disabled = !i; $('#stepDock .where').textContent = T('Part {0} of {1}', i + 1, UNITS_.length);
+  nx.innerHTML = (last ? esc(T('Next {0}', unit)) : T('Next')) + ' ' + ic('fwd'); nx.disabled = last && !TOPICS[TMAP[CUR].num];
 }
 
 /* ---------- focus ---------- */
-const exitFocus = h('button', {class: 'btn sm noprint', id: 'exitFocus', type: 'button', onclick: () => setFocus(false)}, 'Leave focus'); document.body.append(exitFocus);
+const exitFocus = h('button', {class: 'btn sm noprint', id: 'exitFocus', type: 'button', onclick: () => setFocus(false)}); document.body.append(exitFocus);
 function setFocus(on) { keepPlace(() => document.body.classList.toggle('focus', on)); if (on) exitFocus.focus({preventScroll: true}); }
 
 /* ---------- listen: the browser's own voices read the page; formulas are read in words ---------- */
@@ -140,15 +140,15 @@ function hush() { if (!VOICE) return; const v = VOICE; VOICE = null; speechSynth
 function listen() {
   hush(); const els = readable(); if (!els.length) return; let i = els.findIndex(e => e.getBoundingClientRect().bottom > 90); if (i < 0) i = 0;
   const b = (icon, label, fn) => h('button', {class: 'btn sm', type: 'button', 'aria-label': label, title: label, html: ic(icon), onclick: fn});
-  const pp = b('pause', 'Pause', () => { v.paused = !v.paused; if (v.paused) { v.run++; speechSynthesis.cancel(); } else say(); pp.innerHTML = ic(v.paused ? 'play' : 'pause'); pp.setAttribute('aria-label', v.paused ? 'Play' : 'Pause'); pp.title = v.paused ? 'Play' : 'Pause'; });
-  const rate = h('button', {class: 'btn sm', type: 'button', title: 'Reading speed', onclick: () => { S.rate = RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]; store.set('rate', S.rate); rate.textContent = S.rate + '×'; if (!v.paused) say(); }}, S.rate + '×');
+  const pp = b('pause', T('Pause'), () => { v.paused = !v.paused; if (v.paused) { v.run++; speechSynthesis.cancel(); } else say(); pp.innerHTML = ic(v.paused ? 'play' : 'pause'); pp.setAttribute('aria-label', T(v.paused ? N('Play') : N('Pause'))); pp.title = T(v.paused ? N('Play') : N('Pause')); });
+  const rate = h('button', {class: 'btn sm', type: 'button', title: T('Reading speed'), onclick: () => { S.rate = RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]; store.set('rate', S.rate); rate.textContent = S.rate + '×'; if (!v.paused) say(); }}, S.rate + '×');
   const move = d => { i = Math.max(0, Math.min(els.length - 1, i + d)); v.paused ? mark() : say(); };
-  const v = VOICE = {run: 0, paused: false, at: null, bar: h('div', {class: 'dock noprint', id: 'voice', role: 'group', 'aria-label': 'Read aloud'}, b('back', 'Previous paragraph', () => move(-1)), pp, b('fwd', 'Next paragraph', () => move(1)), rate, b('stop', 'Stop', hush))};
+  const v = VOICE = {run: 0, paused: false, at: null, bar: h('div', {class: 'dock noprint', id: 'voice', role: 'group', 'aria-label': T('Read aloud')}, b('back', T('Previous paragraph'), () => move(-1)), pp, b('fwd', T('Next paragraph'), () => move(1)), rate, b('stop', T('Stop'), hush))};
   const mark = () => { if (v.at) v.at.classList.remove('reading'); v.at = els[i]; v.at.classList.add('reading'); const r = v.at.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 120) v.at.scrollIntoView({block: 'center'}); };
   function say() {
-    const run = ++v.run; speechSynthesis.cancel(); mark(); const u = new SpeechSynthesisUtterance(spokenText(els[i])); u.lang = (BOOK.meta || {}).language || 'en'; u.rate = S.rate;
+    const run = ++v.run; speechSynthesis.cancel(); mark(); const u = new SpeechSynthesisUtterance(spokenText(els[i])); u.lang = LANG; u.rate = S.rate;
     u.onend = () => { if (VOICE !== v || run !== v.run) return; if (++i < els.length) say(); else hush(); };
-    u.onerror = e => { if (VOICE === v && run === v.run && e.error !== 'interrupted' && e.error !== 'canceled') { hush(); toast('This browser could not read the page aloud (' + e.error + '). Check that a voice is installed.'); } };
+    u.onerror = e => { if (VOICE === v && run === v.run && e.error !== 'interrupted' && e.error !== 'canceled') { hush(); toast(T('This browser could not read the page aloud ({0}). Check that a voice for this language is installed.', e.error)); } };
     speechSynthesis.speak(u);
   }
   document.body.append(v.bar); document.body.classList.add('voiceon'); say();
@@ -162,59 +162,59 @@ function searchIndex() {
     const base = '#t-' + t.id, put = (href, kind, text, w) => { text = plain(text); if (text) out.push({href, kind, text, low: text.toLowerCase(), t, w}); };
     put(base, UNIT, t.title + '. ' + (t.summary || ''), 3);
     const walk = bs => (bs || []).filter(showAt).forEach(b => { const to = base + '--' + anchorId(b);
-      if (b.type === 'heading') put(to, 'Section', b.text, 2); else put(to, {callout: 'Note', code: 'Code', table: 'Table', math: 'Formula', widget: 'Interactive', steps: 'Steps'}[b.type] || 'Text', [b.title, pick(b), b.caption, b.label, b.code, (b.items || []).map(x => pick(x)).join('. '), [b.head || []].concat(b.rows || []).flat().join(' ')].filter(Boolean).join('. '), b.type === 'callout' ? 1.5 : 1);
+      if (b.type === 'heading') put(to, T('Section'), b.text, 2); else put(to, T({callout: N('Note'), code: N('Code'), table: N('Table'), math: N('Formula'), widget: N('Interactive'), steps: N('Steps')}[b.type] || N('Text')), [b.title, pick(b), b.caption, b.label, b.code, (b.items || []).map(x => pick(x)).join('. '), [b.head || []].concat(b.rows || []).flat().join(' ')].filter(Boolean).join('. '), b.type === 'callout' ? 1.5 : 1);
       walk(b.blocks); });
     walk(t.blocks);
-    if (F.examples) (t.examples || []).forEach(x => put(base + '--' + anchorId(x), 'Example', (x.title || '') + '. ' + pick(x, 'problem'), 1.2));
-    (t.keyPoints || []).forEach(k => put(base + '--summary', 'Summary', k, 1.4));
-    if (F.flashcards) (t.flashcards || []).forEach(c => put('#cards--' + t.id, 'Flashcard', c.front, .8));
+    if (F.examples) (t.examples || []).forEach(x => put(base + '--' + anchorId(x), T('Example'), (x.title || '') + '. ' + pick(x, 'problem'), 1.2));
+    (t.keyPoints || []).forEach(k => put(base + '--summary', T('Summary'), k, 1.4));
+    if (F.flashcards) (t.flashcards || []).forEach(c => put('#cards--' + t.id, T('Flashcard'), c.front, .8));
   }); return out;
 }
 function openSearch() {
   if ($('#modal-root').firstChild) return; const idx = searchIndex(), root = $('#modal-root'), back = document.activeElement; let sel = 0, hits = [];
   const close = () => { root.innerHTML = ''; if (back && back.focus) back.focus({preventScroll: true}); };
-  const inp = h('input', {type: 'text', placeholder: 'Search this book', 'aria-label': 'Search this book', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'hits', autocomplete: 'off'}), list = h('ul', {id: 'hits', role: 'listbox'});
+  const inp = h('input', {type: 'text', placeholder: T('Search this book'), 'aria-label': T('Search this book'), role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'hits', autocomplete: 'off'}), list = h('ul', {id: 'hits', role: 'listbox'});
   const paint = () => $$('a', list).forEach((a, k) => { a.setAttribute('aria-selected', String(k === sel)); if (k === sel) { a.scrollIntoView({block: 'nearest'}); inp.setAttribute('aria-activedescendant', a.id); } });
   const go = href => { close(); if (location.hash === href) render(false); else location.hash = href; };
   const run = () => {
     const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean); sel = 0;
     hits = !words.length ? [] : idx.filter(x => words.every(w => x.low.includes(w))).map(x => ({x, s: x.w + (words.some(w => new RegExp('(^|\\W)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(x.low)) ? 1 : 0)})).sort((a, b) => b.s - a.s).slice(0, 30).map(z => z.x);
     const snip = x => { const at = Math.max(0, x.low.indexOf(words[0]) - 40), s = (at ? '…' : '') + x.text.slice(at, at + 150) + (x.text.length > at + 150 ? '…' : ''); let o = esc(s); words.forEach(w => { const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); o = o.split(/(<mark>.*?<\/mark>|&[a-z#0-9]+;)/).map((p, k) => k % 2 ? p : p.replace(new RegExp(e, 'gi'), m => '<mark>' + m + '</mark>')).join(''); }); return o; };
-    list.innerHTML = hits.map((x, k) => '<li role="presentation"><a role="option" id="hit' + k + '" href="' + esc(x.href) + '">' + snip(x) + '<small>' + esc(x.kind + ' in ' + x.t.num + '. ' + x.t.title) + '</small></a></li>').join('') || (words.length ? '<li class="muted" style="padding:9px 12px">No match at this level. Try one word, or switch the level.</li>' : ''); paint();
+    list.innerHTML = hits.map((x, k) => '<li role="presentation"><a role="option" id="hit' + k + '" href="' + esc(x.href) + '">' + snip(x) + '<small>' + esc(T('{0} in {1}', x.kind, x.t.num + '. ' + x.t.title)) + '</small></a></li>').join('') || (words.length ? '<li class="muted" style="padding:9px 12px">' + T('No match at this level. Try one word, or switch the level.') + '</li>' : ''); paint();
   };
   inp.addEventListener('input', run);
   inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paint(); } } else if (e.key === 'Enter' && hits[sel]) go(hits[sel].href); });
   list.addEventListener('click', e => { const a = e.target.closest('a'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
-  const bg = h('div', {class: 'mb', onclick: e => { if (e.target === bg) close(); }, onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}, h('div', {class: 'md find', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search'}, inp, list));
+  const bg = h('div', {class: 'mb', onclick: e => { if (e.target === bg) close(); }, onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}, h('div', {class: 'md find', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('Search')}, inp, list));
   root.replaceChildren(bg); inp.focus();
 }
 
 /* ---------- save as PDF: one chapter or the whole book on one page, printed by the browser ---------- */
 let PRINT_EX = true; // exercises and answers included
-const exerciseHTML = (q, i) => '<div class="card q"><div class="qt"><b>Q' + (i + 1) + '.</b> ' + qText(q) + '</div>' + (q.options ? '<ul class="popts">' + q.options.map((o, k) => '<li><b>' + LET[k] + '</b><span>' + mdi(o) + '</span></li>').join('') + '</ul>' + (q.type === 'multi' ? '<p class="small muted">Select all that apply.</p>' : '') : '<div class="pline' + (q.type === 'short' ? ' long' : '') + '">' + (q.unit ? esc(q.unit) : '') + '</div>') + '</div>';
-const answerHTML = (q, i) => '<div class="pans"><b>Q' + (i + 1) + '</b><div>' + md(answerText(q)) + (q.points ? '<ul>' + q.points.map(p => '<li>' + mdi(p) + '</li>').join('') + '</ul>' : '') + (q.why ? '<p><b>Why:</b> ' + mdi(q.why) + '</p>' : '') + (q.solution ? stepsHTML(q.solution) : '') + (q.note ? '<p><b>Careful:</b> ' + mdi(q.note) + '</p>' : '') + '</div></div>';
+const exerciseHTML = (q, i) => '<div class="card q"><div class="qt"><b>' + QN(i + 1) + '.</b> ' + qText(q) + '</div>' + (q.options ? '<ul class="popts">' + q.options.map((o, k) => '<li><b>' + LET[k] + '</b><span>' + mdi(o) + '</span></li>').join('') + '</ul>' + (q.type === 'multi' ? '<p class="small muted">' + T('Select all that apply.') + '</p>' : '') : '<div class="pline' + (q.type === 'short' ? ' long' : '') + '">' + (q.unit ? esc(q.unit) : '') + '</div>') + '</div>';
+const answerHTML = (q, i) => '<div class="pans"><b>' + QN(i + 1) + '</b><div>' + md(answerText(q)) + (q.points ? '<ul>' + q.points.map(p => '<li>' + mdi(p) + '</li>').join('') + '</ul>' : '') + (q.why ? '<p><b>' + T('Why:') + '</b> ' + mdi(q.why) + '</p>' : '') + (q.solution ? stepsHTML(q.solution) : '') + (q.note ? '<p><b>' + T('Careful:') + '</b> ' + mdi(q.note) + '</p>' : '') + '</div></div>';
 function viewPrint(id) {
   const m = BOOK.meta || {}, one = TMAP[id], ts = one ? [one] : TOPICS, quiz = t => F.quizzes ? t.quiz || [] : [], hasEx = ts.some(t => quiz(t).length), ex = hasEx && PRINT_EX;
-  const doc = h('div', {class: 'printdoc'}); let x = one ? '' : titleHTML() + (m.intro ? '<div class="blk">' + md(pick(m.intro, 'text')) + '</div>' : '') + '<h2>Contents</h2><ol class="toc">' + TOPICS.map(t => '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><b>' + esc(t.title) + '</b></a></li>').join('') + '</ol>';
+  const doc = h('div', {class: 'printdoc'}); let x = one ? '' : titleHTML() + (m.intro ? '<div class="blk">' + md(pick(m.intro, 'text')) + '</div>' : '') + '<h2>' + T('Contents') + '</h2><ol class="toc">' + TOPICS.map(t => '<li><a href="#t-' + t.id + '"><span class="tn">' + t.num + '</span><b>' + esc(t.title) + '</b></a></li>').join('') + '</ol>';
   ts.forEach(t => { CUR = t.id; // links inside the chapter are worded as "this chapter"
-    x += '<section class="pchap" id="t-' + t.id + '">' + (one ? '<p class="small muted">' + esc(m.title || '') + '</p>' : '') + chapterHTML(t) + (ex && quiz(t).length ? '<h2 id="a-quiz">Exercises</h2>' + quiz(t).map(exerciseHTML).join('') : '') + '</section>'; });
-  if (ex) x += '<section class="psec"><h1>Answers</h1>' + ts.filter(t => quiz(t).length).map(t => { CUR = t.id; return (one ? '' : '<h2>' + esc(t.num + '. ' + t.title) + '</h2>') + quiz(t).map(answerHTML).join(''); }).join('') + '</section>';
+    x += '<section class="pchap" id="t-' + t.id + '">' + (one ? '<p class="small muted">' + esc(m.title || '') + '</p>' : '') + chapterHTML(t) + (ex && quiz(t).length ? '<h2 id="a-quiz">' + T('Exercises') + '</h2>' + quiz(t).map(exerciseHTML).join('') : '') + '</section>'; });
+  if (ex) x += '<section class="psec"><h1>' + T('Answers') + '</h1>' + ts.filter(t => quiz(t).length).map(t => { CUR = t.id; return (one ? '' : '<h2>' + esc(t.num + '. ' + t.title) + '</h2>') + quiz(t).map(answerHTML).join(''); }).join('') + '</section>';
   CUR = null; doc.innerHTML = x;
   // the ids the links point at, so that they work inside the PDF. shortcut: drawings in two chapters that reuse one svg id share the first one's marker or gradient; prefix the ids when that shows
   $$('.pchap', doc).forEach(s => $$('[id^="a-"]', s).forEach(e => { if (!e.closest('svg')) e.id = s.id + '--' + e.id.slice(2); }));
-  $$('details.sol', doc).forEach(d => d.replaceWith(h('div', {class: 'sol'}, h('b', {}, 'Solution'), d.lastElementChild))); $$('details', doc).forEach(d => { d.open = true; });
+  $$('details.sol', doc).forEach(d => d.replaceWith(h('div', {class: 'sol'}, h('b', {}, T('Solution')), d.lastElementChild))); $$('details', doc).forEach(d => { d.open = true; });
   // a line that only announces what follows ("Then:", a bold subtitle, one line under a title) stays with it across a page break
   $$('p', doc).forEach(e => { const t = e.textContent.trim(), b = e.firstElementChild, up = e.previousElementSibling || e.parentElement.previousElementSibling; if (/:$/.test(t) || (t.length < 100 && up && /^H[2-4]$/.test(up.tagName)) || (b && /^(B|STRONG)$/.test(b.tagName) && b.textContent.trim() === t)) e.classList.add('leadin'); });
   const cited = new Set($$('a.cite', doc).map(a => a.getAttribute('href')));
   if (F.citations && (one ? cited.size : SOURCES.length)) {
     const src = viewSources(); src.className = 'psec'; $$(':scope>ol>li', src).forEach((li, k) => { li.value = k + 1; li.id = 'sources--' + SOURCES[k].id; if (one && !cited.has('#' + li.id)) li.remove(); }); doc.append(src);
   } else if (m.disclaimer) doc.append(h('p', {class: 'small muted', html: mdi(m.disclaimer)}));
-  const sel = h('select', {'aria-label': 'What to save', onchange: () => { location.hash = '#print' + (sel.value ? '--' + sel.value : ''); }}, h('option', {value: ''}, 'Whole book'), TOPICS.map(t => h('option', {value: t.id, selected: t === one}, t.num + '. ' + t.title)));
-  return h('div', {}, h('div', {class: 'card noprint'}, h('h1', {style: 'margin-top:0'}, 'Save as PDF'),
-    h('p', {}, FRAMED ? 'To save a PDF, open the book in its own browser tab.' : 'Choose what to include. In the print window, pick “Save as PDF” as the printer. The PDF uses the look and the level chosen now.'),
+  const sel = h('select', {'aria-label': T('What to save'), onchange: () => { location.hash = '#print' + (sel.value ? '--' + sel.value : ''); }}, h('option', {value: ''}, T('Whole book')), TOPICS.map(t => h('option', {value: t.id, selected: t === one}, t.num + '. ' + t.title)));
+  return h('div', {}, h('div', {class: 'card noprint'}, h('h1', {style: 'margin-top:0'}, T('Save as PDF')),
+    h('p', {}, T(FRAMED ? N('To save a PDF, open the book in its own browser tab.') : N('Choose what to include. In the print window, pick “Save as PDF” as the printer. The PDF uses the look, the level and the language chosen now.'))),
     h('div', {class: 'lvl-narrow lvl-narrow-host', style: 'margin:6px 0 10px'}, levelSeg()),
-    h('div', {class: 'row'}, h('div', {style: 'flex:1 1 220px;max-width:340px'}, sel), hasEx ? h('label', {class: 'row small'}, h('input', {type: 'checkbox', checked: PRINT_EX, onchange: e => { PRINT_EX = e.target.checked; rerender(); }}), 'Exercises, with answers at the end') : null,
-      FRAMED ? null : h('button', {class: 'btn pri', type: 'button', id: 'pdfBtn', html: ic('print') + ' Save as PDF', onclick: () => document.fonts.ready.then(() => window.print())}))), doc);
+    h('div', {class: 'row'}, h('div', {style: 'flex:1 1 220px;max-width:340px'}, sel), hasEx ? h('label', {class: 'row small'}, h('input', {type: 'checkbox', checked: PRINT_EX, onchange: e => { PRINT_EX = e.target.checked; rerender(); }}), T('Exercises, with answers at the end')) : null,
+      FRAMED ? null : h('button', {class: 'btn pri', type: 'button', id: 'pdfBtn', html: ic('print') + ' ' + T('Save as PDF'), onclick: () => document.fonts.ready.then(() => window.print())}))), doc);
 }
 
 /* ---------- progress backup: move between devices, or hand it to the tutor (study_state.py import) ---------- */
@@ -227,25 +227,25 @@ function saveBackup() {
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 async function restoreBackup(file) {
   let d; try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
-  if (!isObj(d) || d.format !== BACKUP) return toast('That file is not a study book progress file.');
-  if (d.book !== slug) return toast('That progress belongs to another book (' + String(d.book).slice(0, 40) + ').');
+  if (!isObj(d) || d.format !== BACKUP) return toast(T('That file is not a study book progress file.'));
+  if (d.book !== slug) return toast(T('That progress belongs to another book ({0}).', String(d.book).slice(0, 40)));
   const good = {done: v => Array.isArray(v) && v.every(x => typeof x === 'string'), qstats: v => isObj(v) && Object.values(v).every(isObj), cards: v => isObj(v) && Object.values(v).every(c => isObj(c) && Number.isFinite(c.box) && Number.isFinite(c.due)), tests: Array.isArray, last: v => typeof v === 'string'};
-  if (PKEYS.some(k => d[k] != null && !good[k](d[k]))) return toast('That progress file is damaged. Nothing was changed.');
-  if (!await modal('Replace your progress?', '<p>Progress in this browser is replaced by the file saved on ' + esc(String(d.saved || '').slice(0, 10)) + '.</p>', [{label: 'Cancel', value: false}, {label: 'Replace', value: true, pri: true}])) return;
-  PKEYS.forEach(k => d[k] == null ? store.del(k) : store.set(k, d[k])); S.done = new Set(d.done || []); S.qstats = d.qstats || {}; S.cards = d.cards || {}; S.last = d.last || null; rerender(); toast('Progress restored.');
+  if (PKEYS.some(k => d[k] != null && !good[k](d[k]))) return toast(T('That progress file is damaged. Nothing was changed.'));
+  if (!await modal(T('Replace your progress?'), '<p>' + T('Progress in this browser is replaced by the file saved on {0}.', esc(String(d.saved || '').slice(0, 10))) + '</p>', [{label: T('Cancel'), value: false}, {label: T('Replace'), value: true, pri: true}])) return;
+  PKEYS.forEach(k => d[k] == null ? store.del(k) : store.set(k, d[k])); S.done = new Set(d.done || []); S.qstats = d.qstats || {}; S.cards = d.cards || {}; S.last = d.last || null; rerender(); toast(T('Progress restored.'));
 }
 function backupRow() {
   const f = h('input', {type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { if (f.files[0]) restoreBackup(f.files[0]); $('#pop-root').innerHTML = ''; }});
-  return [h('button', {class: 'btn sm', type: 'button', onclick: saveBackup}, 'Save to a file'), h('button', {class: 'btn sm', type: 'button', onclick: () => f.click()}, 'Restore'), f];
+  return [h('button', {class: 'btn sm', type: 'button', onclick: saveBackup}, T('Save to a file')), h('button', {class: 'btn sm', type: 'button', onclick: () => f.click()}, T('Restore')), f];
 }
 
 /* ---------- keyboard ---------- */
-const showKeys = () => modal('Keyboard shortcuts', '<dl class="keys">' + [['/', 'Search the book'], ['F', 'Focus mode on or off'], ['← →', 'Previous or next part, in Step by step'], ['Space', 'Flip a flashcard'], ['1 to 4', 'Grade a flashcard: again, hard, good, easy'], ['Esc', 'Close, stop reading, leave focus']].filter(([, d]) => F.flashcards || !/flashcard/.test(d)).map(([k, d]) => '<dt><kbd>' + k + '</kbd></dt><dd>' + d + '</dd>').join('') + '</dl>');
+const showKeys = () => modal(T('Keyboard shortcuts'), '<dl class="keys">' + [['/', N('Search the book')], ['F', N('Focus mode on or off')], ['← →', N('Previous or next part, in Step by step')], [N('Space'), N('Flip a flashcard')], ['1 – 4', N('Grade a flashcard: again, hard, good, easy')], ['Esc', N('Close, stop reading, leave focus')]].filter(([, d]) => F.flashcards || !/flashcard/.test(d)).map(([k, d]) => '<dt><kbd>' + T(k) + '</kbd></dt><dd>' + T(d) + '</dd>').join('') + '</dl>');
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('#modal-root').firstChild) return; if ($('#pop-root').firstChild) { $('#pop-root').innerHTML = ''; $('#setBtn').setAttribute('aria-expanded', 'false'); $('#setBtn').focus(); } else if (VOICE) hush(); else if (document.body.classList.contains('focus')) setFocus(false); else closeNav(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || $('#modal-root').firstChild || e.target.closest('input,textarea,select,[contenteditable]')) return;
   const k = e.key;
   if (k === '/') { e.preventDefault(); openSearch(); } else if (k === '?') showKeys(); else if (k === 'f' || k === 'F') setFocus(!document.body.classList.contains('focus'));
-  else if ((k === 'ArrowRight' || k === 'ArrowLeft') && CUR && S.view === 'step' && !e.target.closest('.wmount,[role=slider]')) { const b = $(k === 'ArrowRight' ? '#stepNext' : '#stepBack'); if (b && !b.disabled) b.click(); }
+  else if ((k === 'ArrowRight' || k === 'ArrowLeft') && CUR && S.view === 'step' && !e.target.closest('.wmount,[role=slider]')) { const b = $((k === 'ArrowRight') !== (document.documentElement.dir === 'rtl') ? '#stepNext' : '#stepBack'); if (b && !b.disabled) b.click(); }
   else if (ROUTE[0] === 'cards') { const g = $('.fcbtns'); if (k === ' ' && !e.target.closest('button,a,.fcin')) { const c = $('.fcin'); if (c) { e.preventDefault(); c.click(); } } else if (/^[1-4]$/.test(k) && g && !g.hidden) $$('[data-g]', g)[k - 1].click(); }
 });

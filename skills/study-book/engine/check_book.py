@@ -16,10 +16,12 @@ It also starts a test, answers a question, submits, and checks the results page.
 every look with every study mode (step by step, skim, focus, search) in the first chapter, and
 switches quizzes, tests and flashcards off and on again. Last it saves the PDF (A4 and Letter, every
 look) and reports pages that end with a title or a scrap of what goes on overleaf.
+A book in several languages is checked again in each of them (one look), and texts that did not change with
+the language are reported.
 With --shots it saves screenshots so you can look at them with an image viewer.
 Exit code 1 if anything is broken.
 """
-import argparse, os, pathlib, re, shutil, sys, zlib
+import argparse, concurrent.futures, json, os, pathlib, re, shutil, sys, zlib
 
 from build import LOOKS
 
@@ -34,14 +36,14 @@ except ImportError:
 MODES = '''async () => {
   const out = [], $ = s => document.querySelector(s), wait = () => new Promise(r => setTimeout(r, 60));
   const key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
-  const mode = v => $('.tools [data-v=' + v + ']').click(), size = () => $('main').innerText.length, where = () => $('#stepDock .where').textContent;
+  const mode = v => $('.tools [data-v=' + v + ']').click(), size = () => $('main').innerText.length, part = () => $('#stepDock .where').textContent.match(/\\d+/g).map(Number).sort((a, b) => a - b);
   mode('read'); const all = size();
-  mode('step'); const n = +where().split(' of ')[1];
+  mode('step'); const n = part()[1];
   while (!$('#stepBack').disabled) $('#stepBack').click();
   for (let i = 1; i <= n; i++) {
-    if (!where().startsWith('Part ' + i + ' ')) { out.push('step by step is stuck before part ' + i); break; }
+    if (part()[0] !== i) { out.push('step by step is stuck before part ' + i); break; }
     if (n > 1 && size() >= all) out.push('step by step: part ' + i + ' shows the whole chapter');
-    if (i < n) key('ArrowRight');
+    if (i < n) key(document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
   }
   mode('skim'); if (size() > all) out.push('skim shows more than the chapter');
   mode('read'); if ($('.off') || size() !== all) out.push('Read does not bring everything back');
@@ -102,7 +104,7 @@ BLOCKS = '''() => {
   Array.from(own).sort((a, b) => a[0].compareDocumentPosition(b[0]) & 4 ? -1 : 1).forEach(([e, ns], i) => {
     const cs = getComputedStyle(e), last = ns[ns.length - 1], math = Array.from(e.querySelectorAll('.katex')).pop(), text = ns.map(n => n.data).join(' ').trim(), sec = e.closest('.pchap, .psec');
     out.push({text: text.slice(0, 60) || e.tagName.toLowerCase(), lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3, h: ns.length ? 0 : e.getBoundingClientRect().height,
-      title: !!e.closest('h1, h2, h3, h4, summary, .exh, .box-h, .ct, .wtitle, .sol>b, .cbar, thead'), box: !!e.closest('.ct, .box-h, .cbar, thead'), leadin: /^(P|LI)$/.test(e.tagName) && /:$/.test(text) && !(math && last.compareDocumentPosition(math) & 4),
+      title: !!e.closest('h1, h2, h3, h4, summary, .exh, .box-h, .ct, .wtitle, .sol>b, .cbar, thead'), box: !!e.closest('.ct, .box-h, .cbar, thead'), leadin: /^(P|LI)$/.test(e.tagName) && /[:：]$/.test(text) && !(math && last.compareDocumentPosition(math) & 4),
       section: Array.from(doc.querySelectorAll('.pchap, .psec')).indexOf(sec)});
     link(e, 'zz-a' + i);
     const at = last ? last.data.trimEnd().lastIndexOf(' ') + 1 : 0;
@@ -144,11 +146,32 @@ def page_ends(blocks, pdf):
     return out
 
 
-def check_pdf(br, url, looks, papers):
+# the texts on the page, without code, formulas, names of sources and the list of languages
+SAID = '''() => {
+  const out = new Set(), add = s => { s = (s || '').trim(); if (s) out.add(s); }, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const skip = 'script,style,code,pre,.code,.stp-code,.katex,.m,.mblock,#langBox,[id^=src-] b';
+  while (w.nextNode()) { const e = w.currentNode.parentElement; if (!e.closest(skip)) add(w.currentNode.data); }
+  document.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e => { if (!e.closest(skip)) ['aria-label', 'placeholder', 'title'].forEach(a => add(e.getAttribute(a))); });
+  StudyBook.book.sources?.forEach(s => [s.title, s.author].forEach(x => out.forEach(t => { if (x && t.includes(x)) out.delete(t); })));
+  return Array.from(out); }'''
+
+
+def unchanged(texts, base, lang):
+    '''Texts that read the same in both languages; one word may be the same by chance, except in the test language of translate.py.'''
+    return [t for t in texts if t in base and not re.fullmatch('[IVXLC]+', t) and len(re.findall(r'[^\W\d_]{3,}', t)) >= (1 if lang == 'qps' else 3)]
+
+
+def choose(page, lang):
+    if lang:
+        page.select_option('#langSel', lang, force=True)
+
+
+def check_pdf(br, url, looks, papers, lang=None):
     out = []
     for look in looks:
         page = br.new_page()
         page.goto(url + '#home')
+        choose(page, lang)
         if look:
             page.evaluate("l => { document.querySelector('#setBtn').click(); document.querySelector('.looks [data-k=' + l + ']').click(); }", look)
         page.goto(url + '#print')
@@ -157,7 +180,7 @@ def check_pdf(br, url, looks, papers):
         page.evaluate('() => document.fonts.ready')
         blocks = page.evaluate(BLOCKS)
         for paper in papers:
-            out += [f'[PDF {paper}] look {look or "of the book"}: {b}' for b in page_ends([dict(b) for b in blocks], page.pdf(format=paper, print_background=True))]
+            out += [f'[PDF {paper}{" " + lang if lang else ""}] look {look or "of the book"}: {b}' for b in page_ends([dict(b) for b in blocks], page.pdf(format=paper, print_background=True))]
         page.close()
     return out
 
@@ -175,110 +198,140 @@ def launch(p, exe=None):
         raise
 
 
+SIZES = {'desktop': {'width': 1280, 'height': 900}, 'phone': {'width': 390, 'height': 844}}
+
+
+def check_pages(url, exe, lang, size, quick, shots):
+    """Every page in one language at one screen size: (problems, whether KaTeX loaded)."""
+    problems, label = [], f'{size} {lang}' if lang else size
+    with sync_playwright() as p:
+        br = launch(p, exe)
+        ctx = br.new_context(viewport=SIZES[size], device_scale_factor=1)
+        page = ctx.new_page()
+        logs = []
+        page.on('pageerror', lambda e: logs.append('JS error: ' + str(e)))
+        page.on('console', lambda m: logs.append('console: ' + m.text) if m.type == 'error' and 'katex' not in m.text.lower() and 'ERR_' not in m.text else None)
+        page.goto(url + '#home')
+        page.wait_for_timeout(600)
+        choose(page, lang)
+        base = page.evaluate('() => document.querySelector("#langSel").options[0].value')
+        info = page.evaluate('() => ({topics: (StudyBook.book.topics||[]).map(t=>t.id), levels: Array.from(document.querySelectorAll("#lvlWide button")).length, katex: !!window.katex})')
+        routes = ['#home'] + ['#t-' + t for t in info['topics']] + ['#cards', '#practice', '#test', '#glance', '#patterns', '#sources', '#print']
+        if quick:
+            routes = routes[:3] + routes[-7:]
+        nlev = max(1, info['levels'])
+        for r in routes:
+            levels = range(nlev) if r.startswith('#t-') and not quick else [0]
+            for li in levels:
+                logs.clear()
+                page.goto(url + r)
+                if nlev > 1:
+                    page.evaluate(f'() => {{ const b = document.querySelectorAll("#lvlWide button")[{li}]; if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }}')
+                page.wait_for_timeout(350)
+                where = f'[{label}] {r}' + (f' level {li + 1}' if r.startswith('#t-') and nlev > 1 else '')
+                bad = page.evaluate('''() => {
+                    const out = [];
+                    document.querySelectorAll('.wfail').forEach(e => out.push(e.textContent.trim().slice(0, 160)));
+                    document.querySelectorAll('.werr').forEach(e => { if (e.textContent.trim()) out.push('Interactive input error: ' + e.textContent.trim()); });
+                    if (document.documentElement.scrollWidth > innerWidth + 2) {
+                      let worst = null; document.querySelectorAll('main *').forEach(el => { const b = el.getBoundingClientRect(), r = document.dir === 'rtl' ? innerWidth - b.left : b.right; if (r > innerWidth + 2 && (!worst || r > worst.r)) { let p = el.parentElement, scroll = false; while (p) { const s = getComputedStyle(p).overflowX; if (s === 'auto' || s === 'scroll' || s === 'hidden') { scroll = true; break; } p = p.parentElement; } if (!scroll) worst = {r, d: el.tagName + '.' + el.className}; } });
+                      if (worst) out.push('Page is wider than the screen (' + document.documentElement.scrollWidth + 'px); widest element: ' + worst.d);
+                    }
+                    if (innerWidth < 500) { let n = 0, min = 99; document.querySelectorAll('main svg text').forEach(e => { const sv = e.ownerSVGElement, vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width; if (!w || !e.getBBox().width) return; const px = parseFloat(getComputedStyle(e).fontSize) * (vb && vb.width ? w / vb.width : 1); if (px < 11) { n++; min = Math.min(min, px); } }); if (n) out.push(n + ' diagram label(s) are smaller than 11px on a phone (smallest ' + min.toFixed(1) + 'px). Redesign the diagram for a 340px width or stack it vertically on narrow screens.'); }
+                    document.querySelectorAll('.map svg, .vgraph').forEach(s => { const boxes = Array.from(s.querySelectorAll('rect'), e => e.getBBox()); let hit = 0;
+                      s.querySelectorAll('.edge, .ed').forEach(p => { for (let i = 0, n = p.getTotalLength(); i < n; i += 4) { const q = p.getPointAtLength(i); if (boxes.some(b => q.x > b.x + 4 && q.x < b.x + b.width - 4 && q.y > b.y + 4 && q.y < b.y + b.height - 4)) { hit++; break; } } });
+                      if (hit) out.push(hit + ' arrow(s) in "' + s.getAttribute('aria-label') + '" run through a box'); });
+                    if (window.katex) { const raw = document.querySelectorAll('.m.raw').length; if (raw) out.push(raw + ' formula(s) failed to render; check the TeX'); }
+                    return out; }''')
+                if size == 'desktop' and not lang:
+                    bad += page.evaluate(CONTRAST, list(LOOKS))
+                if size == 'desktop' and lang:
+                    texts = page.evaluate(SAID)
+                    choose(page, base)
+                    bad += [f'not translated: "{t[:100]}"' for t in unchanged(texts, page.evaluate(SAID), lang)]
+                    choose(page, lang)
+                for b in bad + logs:
+                    problems.append(f'{where}: {b}')
+                if shots and (li == 0 or size == 'phone'):
+                    name = re.sub(r'[^a-z0-9]+', '-', (label + r + str(li)).lower()).strip('-')
+                    page.screenshot(path=os.path.join(shots, name + '.png'), full_page=True)
+        # test flow
+        logs.clear()
+        page.goto(url + '#test')
+        page.wait_for_timeout(300)
+        if page.locator('#startT').count():
+            page.click('#startT')
+            page.wait_for_timeout(300)
+            opt = page.locator('.ans .opt').first
+            if opt.count():
+                opt.click()
+            else:
+                inp = page.locator('.ans input, .ans textarea').first
+                if inp.count():
+                    inp.fill('1')
+            page.click('#subT')
+            page.wait_for_timeout(200)
+            page.locator('#modal-root .btn.pri').click()
+            page.wait_for_timeout(400)
+            if not page.locator('main .score').count():
+                problems.append(f'[{label}] test mode: results page did not appear')
+            if shots:
+                page.screenshot(path=os.path.join(shots, f'{label}-test-results.png'.replace(' ', '-')), full_page=True)
+        for b in logs:
+            problems.append(f'[{label}] test mode: {b}')
+        for look in (LOOKS[:1] if lang else LOOKS) if info['topics'] else ():
+            logs.clear()
+            page.goto(url + '#t-' + info['topics'][0])
+            page.evaluate("l => { const b = document.querySelector('#setBtn'); b.click(); document.querySelector('.looks [data-k=' + l + ']').click(); b.click(); }", look)
+            page.wait_for_timeout(250)
+            wide = page.evaluate('() => document.documentElement.scrollWidth > innerWidth + 2')
+            for b in (['page is wider than the screen'] if wide else []) + page.evaluate(MODES) + logs:
+                problems.append(f'[{label}] look {look}: {b}')
+        if info['topics']:
+            problems += [f'[{label}] {b}' for b in page.evaluate(PRACTICE)]
+        ctx.close()
+        br.close()
+    return problems, info['katex']
+
+
+def check_print(url, exe, look, lang, papers):
+    with sync_playwright() as p:
+        br = launch(p, exe)
+        out = check_pdf(br, url, [look], papers, lang)
+        br.close()
+    return out, True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('html')
     ap.add_argument('--shots', help='folder for screenshots')
     ap.add_argument('--quick', action='store_true', help='only the simple level and fewer pages')
     ap.add_argument('--browser', help='path of the Chrome or Chromium to use')
-    a =ap.parse_args()
+    a = ap.parse_args()
     if not os.path.isfile(a.html):
         print(f'No file at {a.html}. Build the book first: python build.py BOOK_DIR')
         sys.exit(2)
-    url =pathlib.Path(a.html).resolve().as_uri()  # file:///E:/... on Windows, file:///home/... elsewhere
-    problems = []
+    url = pathlib.Path(a.html).resolve().as_uri()  # file:///E:/... on Windows, file:///home/... elsewhere
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
-    with sync_playwright() as p:
-        br = launch(p, a.browser)
-        for label, vp in (('desktop', {'width': 1280, 'height': 900}), ('phone', {'width': 390, 'height': 844})):
-            ctx = br.new_context(viewport=vp, device_scale_factor=1)
-            page = ctx.new_page()
-            logs = []
-            page.on('pageerror', lambda e: logs.append('JS error: ' + str(e)))
-            page.on('console', lambda m: logs.append('console: ' + m.text) if m.type == 'error' and 'katex' not in m.text.lower() and 'ERR_' not in m.text else None)
-            page.goto(url + '#home')
-            page.wait_for_timeout(600)
-            info = page.evaluate('() => ({topics: (StudyBook.book.topics||[]).map(t=>t.id), levels: Array.from(document.querySelectorAll("#lvlWide button")).length, katex: !!window.katex})')
-            routes = ['#home'] + ['#t-' + t for t in info['topics']] + ['#cards', '#practice', '#test', '#glance', '#patterns', '#sources', '#print']
-            if a.quick:
-                routes = routes[:3] + routes[-7:]
-            nlev = max(1, info['levels'])
-            for r in routes:
-                levels = range(nlev) if r.startswith('#t-') and not a.quick else [0]
-                for li in levels:
-                    logs.clear()
-                    page.goto(url + r)
-                    if nlev > 1:
-                        page.evaluate(f'() => {{ const b = document.querySelectorAll("#lvlWide button")[{li}]; if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }}')
-                    page.wait_for_timeout(350)
-                    where = f'[{label}] {r}' + (f' level {li + 1}' if r.startswith('#t-') and nlev > 1 else '')
-                    bad = page.evaluate('''() => {
-                        const out = [];
-                        document.querySelectorAll('.callout.warning .ct').forEach(e => { if (/Missing interactive|failed to load/.test(e.textContent)) out.push(e.parentElement.textContent.trim().slice(0, 160)); });
-                        document.querySelectorAll('.werr').forEach(e => { if (e.textContent.trim()) out.push('Interactive input error: ' + e.textContent.trim()); });
-                        if (document.documentElement.scrollWidth > innerWidth + 2) {
-                          let worst = null; document.querySelectorAll('main *').forEach(el => { const r = el.getBoundingClientRect(); if (r.right > innerWidth + 2 && (!worst || r.right > worst.r)) { let p = el.parentElement, scroll = false; while (p) { const s = getComputedStyle(p).overflowX; if (s === 'auto' || s === 'scroll' || s === 'hidden') { scroll = true; break; } p = p.parentElement; } if (!scroll) worst = {r: r.right, d: el.tagName + '.' + el.className}; } });
-                          if (worst) out.push('Page is wider than the screen (' + document.documentElement.scrollWidth + 'px); widest element: ' + worst.d);
-                        }
-                        if (innerWidth < 500) { let n = 0, min = 99; document.querySelectorAll('main svg text').forEach(e => { const sv = e.ownerSVGElement, vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width; if (!w || !e.getBBox().width) return; const px = parseFloat(getComputedStyle(e).fontSize) * (vb && vb.width ? w / vb.width : 1); if (px < 11) { n++; min = Math.min(min, px); } }); if (n) out.push(n + ' diagram label(s) are smaller than 11px on a phone (smallest ' + min.toFixed(1) + 'px). Redesign the diagram for a 340px width or stack it vertically on narrow screens.'); }
-                        document.querySelectorAll('.map svg, .vgraph').forEach(s => { const boxes = Array.from(s.querySelectorAll('rect'), e => e.getBBox()); let hit = 0;
-                          s.querySelectorAll('.edge, .ed').forEach(p => { for (let i = 0, n = p.getTotalLength(); i < n; i += 4) { const q = p.getPointAtLength(i); if (boxes.some(b => q.x > b.x + 4 && q.x < b.x + b.width - 4 && q.y > b.y + 4 && q.y < b.y + b.height - 4)) { hit++; break; } } });
-                          if (hit) out.push(hit + ' arrow(s) in "' + s.getAttribute('aria-label') + '" run through a box'); });
-                        if (window.katex) { const raw = document.querySelectorAll('.m.raw').length; if (raw) out.push(raw + ' formula(s) failed to render; check the TeX'); }
-                        return out; }''')
-                    if label == 'desktop':
-                        bad += page.evaluate(CONTRAST, list(LOOKS))
-                    for b in bad + logs:
-                        problems.append(f'{where}: {b}')
-                    if a.shots and (li == 0 or label == 'phone'):
-                        name = re.sub(r'[^a-z0-9]+', '-', (label + r + str(li)).lower()).strip('-')
-                        page.screenshot(path=os.path.join(a.shots, name + '.png'), full_page=True)
-            # test flow
-            logs.clear()
-            page.goto(url + '#test')
-            page.wait_for_timeout(300)
-            if page.locator('#startT').count():
-                page.click('#startT')
-                page.wait_for_timeout(300)
-                opt = page.locator('.ans .opt').first
-                if opt.count():
-                    opt.click()
-                else:
-                    inp = page.locator('.ans input, .ans textarea').first
-                    if inp.count():
-                        inp.fill('1')
-                page.click('#subT')
-                page.wait_for_timeout(200)
-                page.locator('#modal-root .btn.pri').click()
-                page.wait_for_timeout(400)
-                if not page.locator('text=Test results').count():
-                    problems.append(f'[{label}] test mode: results page did not appear')
-                if a.shots:
-                    page.screenshot(path=os.path.join(a.shots, f'{label}-test-results.png'), full_page=True)
-            for b in logs:
-                problems.append(f'[{label}] test mode: {b}')
-            for look in LOOKS if info['topics'] else ():
-                logs.clear()
-                page.goto(url + '#t-' + info['topics'][0])
-                page.evaluate("l => { const b = document.querySelector('#setBtn'); b.click(); document.querySelector('.looks [data-k=' + l + ']').click(); b.click(); }", look)
-                page.wait_for_timeout(250)
-                wide = page.evaluate('() => document.documentElement.scrollWidth > innerWidth + 2')
-                for b in (['page is wider than the screen'] if wide else []) + page.evaluate(MODES) + logs:
-                    problems.append(f'[{label}] look {look}: {b}')
-            if info['topics']:
-                problems += [f'[{label}] {b}' for b in page.evaluate(PRACTICE)]
-            ctx.close()
-        problems += check_pdf(br, url, *(([None], ['A4']) if a.quick else (LOOKS, ['A4', 'Letter'])))
-        br.close()
-    if not info['katex']:
+    with open(a.html, encoding='utf-8') as f:
+        langs = re.search(r'<script id="lang-data" type="application/json">(.*?)</script>', f.read(), re.S)
+    others = list(json.loads(langs[1]))[1:] if langs else []
+    jobs = [(check_pages, url, a.browser, lang, size, a.quick, a.shots) for lang in [None] + others for size in SIZES]
+    jobs += [(check_print, url, a.browser, look, None, ['A4'] if a.quick else ['A4', 'Letter']) for look in ([None] if a.quick else LOOKS)]
+    jobs += [(check_print, url, a.browser, None, lang, ['A4']) for lang in others]
+    with concurrent.futures.ProcessPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+        done = [x.result() for x in [pool.submit(*j) for j in jobs]]
+    problems = [x for found, _ in done for x in found]
+    if not all(katex for _, katex in done):
         print('Note: KaTeX did not load (no internet here?), so math was shown as plain TeX. Build with --offline to check math rendering.')
     if problems:
         print(f'{len(problems)} problem(s):')
         for x in dict.fromkeys(problems):
             print(' -', x)
         sys.exit(1)
-    print(f'All pages OK at desktop and phone sizes ({len(routes)} pages).')
+    print(f'All pages OK at desktop and phone sizes{", also in " + ", ".join(others) if others else ""}.')
 
 
 if __name__ == '__main__':

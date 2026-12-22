@@ -9,11 +9,13 @@ BOOK_DIR layout:
                      or "order": ["topic-id", ...] to order the files in topics/
   topics/*.json      one topic per file (optional; recommended for big books)
   widgets/*.js       custom widgets / recorders / renderers (optional)
+  lang/*.json        translations, one file per language (optional; made with translate.py)
 
 The script validates the content (links, citations, answers, example counts, widgets, math)
 and prints errors and warnings. It exits with code 1 when there are errors.
 """
 import argparse, base64, json, os, re, subprocess, sys, shutil, tempfile
+import translate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KATEX_VER = '0.19.1'
@@ -21,11 +23,11 @@ BUILTIN_WIDGETS = {'plot', 'calc', 'stepper'}
 BUILTIN_VIEWS = {'bars', 'cells', 'tree', 'graph', 'text'}
 QTYPES = {'mcq', 'multi', 'numeric', 'short', 'truefalse'}
 CALLOUTS = {'tip', 'pattern', 'trick', 'mistake', 'warning', 'exam', 'eli5', 'note', 'key'}
-LETTER_REF = re.compile(r"\([A-E]\)|\b([Oo]ptions?|[Kk]eys?|[Kk]eyed|[Pp]ick|[Cc]hoose|[Aa]nswer|[Cc]orrect)\s*:?\s+(is\s+)?\(?[A-E]\)?(?![\w'])")
+LETTER_REF = re.compile(r"\([A-E]\)|\b([Oo]ptions?|[Kk]eys?|[Kk]eyed|[Pp]ick|[Cc]hoose|[Aa]nswer|[Cc]orrect|[Aa]ntwort(?:en)?|[Oo]ptionen|[Rr]éponses?|[Rr]espuestas?|[Oo]pción|[Oo]pciones)\s*:?\s+((?:is|ist|est|es)\s+)?\(?[A-E]\)?(?![\w'])")
 # The engine numbers headings (3.1), figures (Figure 3.1) and examples (Example 3.1) itself.
-HAND_NUM = re.compile(r'^\s*(\d+(\.\d+)+\.?\s|\d+[.):]\s|(chapter|topic|unit|section)\s+\d)', re.I)
-HAND_FIG = re.compile(r'^\s*(fig(ure)?\.?\s*\d|table\s+\d)', re.I)
-HAND_EX = re.compile(r'^\s*(example|ex\.)\s*\d', re.I)
+HAND_NUM = re.compile(r'^\s*(\d+(\.\d+)+\.?\s|\d+[.):]\s|(chapter|topic|unit|section|kapitel|abschnitt|chapitre|cap[ií]tulo|tema|الفصل)\s+\d)', re.I)
+HAND_FIG = re.compile(r'^\s*((fig(ure|ura)?|abb(ildung)?|شكل|الشكل)\.?\s*\d|(table|tabelle|tab\.|tableau|tabla|جدول|الجدول)\s*\d)', re.I)
+HAND_EX = re.compile(r'^\s*(example|ex\.|beispiel|bsp\.|exemple|ejemplo|مثال)\s*\d', re.I)
 PURPOSES = ('exam', 'course', 'interest', 'work')
 LOOKS = ('modern', 'notebook', 'library', 'reader', 'manual', 'contrast')
 BLOCKS = {'text', 'heading', 'math', 'code', 'callout', 'steps', 'list', 'table', 'svg', 'figure', 'details', 'widget'}
@@ -65,6 +67,9 @@ def load(book_dir):
             if fn.endswith('.js'):
                 with open(os.path.join(wdir, fn), encoding='utf-8') as f:
                     widgets.append((fn, f.read()))
+    meta = book.get('meta') or {}
+    if meta.get('unitName') not in (None, 'Chapter') and not meta.get('unitPlural') and translate.is_english(translate.base_language(book)):
+        meta['unitPlural'] = meta['unitName'] + ('' if meta['unitName'].endswith('s') else 's')
     return book, widgets
 
 
@@ -140,6 +145,10 @@ def validate(book, widgets, lenient):
         err('meta', f'"id" must be 1 to 40 lowercase letters, digits and hyphens, and different for every book: progress is saved under it. A book without one used "{slug(meta)}"; keep that name to keep its progress')
     if meta.get('look') is not None and meta.get('look') not in LOOKS:
         err('meta', f'look must be one of {", ".join(LOOKS)}')
+    if not meta.get('language'):
+        warn('meta', 'no "language", so the buttons and labels are English. Set the language the book is written in: "en", "de", "fr", ...')
+    elif not translate.TAG.fullmatch(str(meta['language'])):
+        err('meta', f'language must be a tag such as en, de or pt-BR, not "{meta["language"]}"')
     purpose = meta.get('purpose')
     if purpose is None:
         warn('meta', 'no "purpose", so the book uses exam wording. Set "exam", "course", "interest" or "work" (see "Purpose profiles" in references/intake.md)')
@@ -379,6 +388,23 @@ def validate(book, widgets, lenient):
     return stats
 
 
+def check_languages(book, widgets, langs, book_dir, lenient):
+    base = translate.base_language(book)
+    for lang in dict.fromkeys([base, *langs]):
+        if not translate.TAG.fullmatch(lang):
+            err(f'lang/{lang}.json', 'the file name must be a language tag such as de or pt-BR')
+            continue
+        own = langs.get(lang) or {}
+        left = translate.missing(book, widgets, lang, own)
+        if left:
+            what = 'buttons and labels' if lang == base else 'texts'
+            (warn if lenient else err)(f'language {lang}', f'{sum(map(len, left.values()))} {what} have no translation ({", ".join(left)}). Run: python translate.py todo "{book_dir}" {lang}')
+        for part, texts in translate.needed(book, widgets, lang).items():
+            for s in texts:
+                for p in translate.problems(s, own[s], part == 'ui') if own.get(s) else []:
+                    err(f'lang/{lang}.json', f'the translation of {s[:80]!r} {p}')
+
+
 def katex_tags(offline_dir):
     if not offline_dir:
         base = f'https://cdn.jsdelivr.net/npm/katex@{KATEX_VER}/dist'
@@ -402,6 +428,8 @@ def search_text(book):
     topics = book.get('topics') or []
     plain = lambda t: re.sub(r'[$*`\\{}]|\[\^[^\]]*\]', '', str(t))
     names = ', '.join(plain(t.get('title', '')) for t in topics[:6]) + (' and more' if len(topics) > 6 else '')
+    if not translate.is_english(translate.base_language(book)):
+        return '. '.join(x for x in (plain(meta.get('title', '')), plain(meta.get('subtitle', '')), names.replace(' and more', '')) if x)[:590]
     f = book.get('features') or {}
     extras = [x for x, k in (('solved examples', 'examples'), ('quizzes', 'quizzes'), ('flashcards', 'flashcards'), ('a timed test mode', 'test'), ('a glance sheet', 'glance')) if f.get(k, True)]
     s = (f"An interactive study book on {plain(meta.get('title', 'a subject'))}, covering {names}. "
@@ -410,19 +438,19 @@ def search_text(book):
     return s[:590]
 
 
-def build(book, widgets, out, offline):
+def build(book, widgets, out, offline, langs):
     part = lambda name: open(os.path.join(HERE, name), encoding='utf-8').read()
     tpl = (part('template.html').replace('/*__LOOKS_CSS__*/', part('looks.css'), 1)
            .replace('/*__MODES_JS__*/', part('modes.js').replace('__WEBFONTS__', 'false' if offline else 'true', 1), 1))
     meta = book.get('meta') or {}
-    data = json.dumps(book, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+    data = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     def attr(s): return (str(s).replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;'))
     html = (tpl.replace('__LANG__', attr(meta.get('language', 'en')))
                .replace('__TITLE__', attr(meta.get('title', 'Study book')))
                .replace('__DESCRIPTION__', attr(meta.get('subtitle', '')))
                .replace('__SEARCH__', attr(search_text(book)))
                .replace('<!--KATEX-->', katex_tags(offline)))
-    html = html.replace('__BOOK_JSON__', data, 1)
+    html = html.replace('__LANG_JSON__', data(translate.data(book, widgets, langs)), 1).replace('__BOOK_JSON__', data(book), 1)
     wjs = ''.join(f'<script>/* {fn} */\n{code}\n</script>\n' for fn, code in widgets)
     html = html.replace('<!--WIDGETS-->', wjs, 1)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -431,7 +459,7 @@ def build(book, widgets, out, offline):
     return len(html.encode('utf-8'))
 
 
-def check_rebuild(book, old, offline):
+def check_rebuild(book, old, offline, langs=()):
     """Compare with the book already built at this place: saved progress is tied to names and positions."""
     m = re.search(r'<script id="book-data" type="application/json">(.*?)</script>', old, re.S)
     if not m:
@@ -442,6 +470,10 @@ def check_rebuild(book, old, offline):
         err('rebuild', f'the built book saves progress under "{a}", this one under "{b}": all progress would be lost')
     if 'WEBFONTS = false' in old and not offline:
         err('rebuild', 'the built book works without internet; add --offline KATEX_DIST to keep that')
+    m = re.search(r'<script id="lang-data" type="application/json">(.*?)</script>', old, re.S)
+    for lang in list(json.loads(m[1]))[1:] if m else []:
+        if lang not in langs and lang != translate.base_language(book):
+            err('rebuild', f'the built book can also be read in "{lang}" and lang/{lang}.json is missing. Get it back: python translate.py recover OLD.html BOOK_DIR')
     now = {t.get('id'): t for t in book.get('topics') or []}
     def moved(where, old_items, new_items, key):
         x, y = [i.get(key) for i in old_items or []], [i.get(key) for i in new_items or []]
@@ -484,12 +516,14 @@ def main():
     ap.add_argument('--force', action='store_true', help='replace a built book even if saved progress or offline use is lost')
     a = ap.parse_args()
     book, widgets = load(a.book_dir)
+    langs = translate.load(a.book_dir)
     stats = validate(book, widgets, a.lenient)
+    check_languages(book, widgets, langs, a.book_dir, a.lenient)
     js_syntax_check(widgets)
     out = a.out or os.path.join(a.book_dir, 'index.html')
     if os.path.exists(out) and not a.force:
         with open(out, encoding='utf-8') as f:
-            check_rebuild(book, f.read(), a.offline or a.check)
+            check_rebuild(book, f.read(), a.offline or a.check, langs)
     for w in warnings: print('WARN  ', w)
     for e in errors: print('ERROR ', e)
     q = stats['questions']
@@ -502,7 +536,7 @@ def main():
     if a.check:
         print('Content is valid.')
         return
-    size = build(book, widgets, out, a.offline)
+    size = build(book, widgets, out, a.offline, langs)
     print(f'Built {out} ({size/1024:.0f} KB){" with offline math" if a.offline else ""}. {len(warnings)} warning(s).')
 
 

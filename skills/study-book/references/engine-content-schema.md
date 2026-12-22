@@ -47,7 +47,7 @@ In JSON every backslash is doubled: `"$\\frac{a}{b}$"`. Writing the JSON from Py
     "title": "Design & Analysis of Algorithms: Unit 1",
     "subtitle": "One line shown under the title.",
     "subject": "Computer Science", "audience": "2nd-year B.Tech",
-    "language": "en",
+    "language": "en",                     // the language the book is written in ("de", "fr", "pt-BR"…): sets every button and label, hyphenation, the reading voice and the direction
     "basedOn": "material",               // "material" or "topic"
     "look": "modern",                    // "modern" (default), "notebook", "library", "reader", "manual" or "contrast" (see intake.md); readers can switch in Settings
     "purpose": "course",                 // "exam", "course", "interest" or "work" (missing = "exam"); sets the voice and the engine's wording
@@ -55,6 +55,7 @@ In JSON every backslash is doubled: `"$\\frac{a}{b}$"`. Writing the JSON from Py
     "disclaimer": "Generated with AI from the sources listed. Check anything important against your course material.",
     "howTo": true,                        // false hides the "How to use this book" box
     "unitName": "Chapter"                 // what a topic is called on screen: "Chapter" (default), "Unit", "Lesson", "Module"...
+                                          // for a book not in English that sets it, add "unitPlural"; leave both out to get "Kapitel", "Chapitre"...
   },
   "features": { "levels": true, "examples": true, "stepByStep": true, "linking": true, "patterns": true,
                 "interactives": true, "quizzes": true, "flashcards": true, "test": true, "glance": true,
@@ -70,6 +71,8 @@ In JSON every backslash is doubled: `"$\\frac{a}{b}$"`. Writing the JSON from Py
   "glanceExtra": "Optional markup appended to the glance sheet (e.g. an exam-day checklist)."
 }
 ```
+
+Translations are not in these files: `lang/<code>.json` maps each text to its translation (SKILL.md, "Languages"). Every field a reader sees is translated, also words in an `svg` and `\text{…}` in formulas; ids, code, expressions and the titles of sources are not.
 
 A feature set to `false` disappears everywhere (its page, its nav link, its blocks). Small books can put topics inline as `"topics": [ … ]` instead of using `topics/` files.
 

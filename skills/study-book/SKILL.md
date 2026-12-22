@@ -1,6 +1,6 @@
 ---
 name: study-book
-description: Turn any topic or study material (PDFs, notes, slides, past papers) into a verified, interactive study book (one HTML file, offline if asked) and optionally tutor from it across sessions. Use when the user says "teach me X", "make a study guide/book/course/flashcards/quiz from this", "help me prepare for an exam", "update/rebuild my study book", or wants to learn something with checks, spaced review and progress that survives between sessions.
+description: Turn any topic or study material (PDFs, notes, slides, past papers) into a verified, interactive study book (one HTML file, offline if asked, in any language or several) and optionally tutor from it across sessions. Use when the user says "teach me X", "make a study guide/book/course/flashcards/quiz from this", "help me prepare for an exam", "update/rebuild my study book", "translate my study book", or wants to learn something with checks, spaced review and progress that survives between sessions.
 ---
 
 # study-book
@@ -16,8 +16,9 @@ Commands below are relative to this skill's folder: replace `<skill>` with its p
 - **Skill updated, or another look or feature switch:** step 8 only. If the new build reports errors, fix the named JSON fields. Say what the reader will notice, or that nothing changed.
 - **More or better text** (ELI5, cards, questions, examples, a rewritten topic): write it from the topic's JSON and the notes, then steps 6-8 for what changed. Open a source only for a fact missing from both, only at that section, and add it to the notes. In step 6, a fact that comes from the topic or the notes was checked before; check only new facts and new calculations.
 - **New or changed source:** read only what is new, update its notes, `coverage.json` and its entry in `book.json` (year, note). Change every topic that cites it (`grep -l '\[^<source id>' <dir>/topics/*.json`; the coverage map names only the main one), and search all topics for the terms concerned: answers and cards often repeat a fact without citing it. Then steps 6-8.
+- **Another language, or a changed text in a book that has several:** "Languages" below, then step 8.
 - **No notes yet** (older books): start the file with the part you read now and say so in its first line; do not read the rest for it.
-- **Only the HTML is left:** it holds everything. Save the JSON in `<script id="book-data">` as `<dir>/book.json` and each script that starts with `/* name.js */` as `<dir>/widgets/name.js`; then `init`. Only notes, coverage map and tutor state are gone: such a book is finished, skip `coverage`.
+- **Only the HTML is left:** it holds everything. Save the JSON in `<script id="book-data">` as `<dir>/book.json` and each script that starts with `/* name.js */` as `<dir>/widgets/name.js`; then `init`, and `python3 <skill>/engine/translate.py recover <html> <dir>` for its other languages. Only notes, coverage map and tutor state are gone: such a book is finished, skip `coverage`.
 
 Edit the JSON itself. Never rerun a script that once generated it: that undoes later edits.
 
@@ -34,6 +35,17 @@ Put the result where the reader has it now: same file, or the same artifact link
 7. **Coverage gate**: `python3 <skill>/scripts/study_state.py coverage <dir>` must pass (every section mapped or skipped with a reason; every topic mapped, with goals, examples and a quiz). Fix, do not waive.
 8. **Build**: `python3 <skill>/engine/build.py <dir> -o <dir>/index.html`. The default loads KaTeX and fonts from the web. For no internet: `npm pack katex@0.19.1 && tar xf katex-0.19.1.tgz`, then add `--offline package/dist`. Smoke test every page, look and mode: `python3 <skill>/engine/check_book.py <dir>/index.html` (needs Playwright; `--browser PATH` for an existing Chrome). It also saves the PDF and lists pages that end with only a title or a scrap of text; fix every report (Rules, "PDF pages").
 9. **Deliver** per intake. A PDF: the reader opens "Save as PDF" in the book's contents; no quizzes wanted: Settings has a switch, or set the features to `false` in `book.json`. Finish with 1-2 sentences: coverage, topic/question counts, one next step.
+
+## Languages
+`meta.language` is the language the book is written in. All buttons and labels follow it. Texts for `en`, `de`, `fr`, `es` and `ar` are ready (`engine/lang/`); for any other language they are translated once per book with the commands below, and the build says so.
+
+A book can carry more languages: the reader switches in the top bar, and place, answers and progress stay. Translate after step 6, when the text is final:
+1. `python3 <skill>/engine/translate.py todo <dir> <lang>` writes the missing texts to `<dir>/lang/<lang>.todo/`, one file per topic: `{"1": "text", …}`.
+2. Fix one term per concept first, with the learner's course terms if there are any, and keep them in `.study/notes/terms-<lang>.md`. Then write `NAME.out.json` next to each file: `{"1": "translation", …}`. Topics can go to parallel subagents that all get the term list. Translate the meaning for a student and use one form of address. Keep formulas (only words in `\text{}` change), code, `[[link targets]]`, `[^citations]`, `{0}` and bold marks. Labels of drawings and buttons stay about as short as the original. When a wrong answer or an example depends on wording, check that it still works.
+3. `… translate.py add <dir> <lang>` checks and stores them in `<dir>/lang/<lang>.json`. Fix what it names and repeat.
+4. Step 8. `check_book.py` visits every page in every language and reports texts that stayed the same. Look at the drawings in the longest language yourself.
+
+After a text changes, `todo` lists only that text. A translation carries the facts of the original: a fact is corrected in the book, then translated again. To drop a language, delete its file and build with `--force`.
 
 ## Tutoring mode (resume across sessions)
 
