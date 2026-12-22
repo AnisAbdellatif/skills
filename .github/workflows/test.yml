@@ -1,0 +1,27 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 skills/study-book/scripts/test_study_state.py
+      - run: python3 skills/study-book/engine/test_looks.py
+      - run: python3 skills/study-book/engine/test_build.py
+      - run: python3 skills/study-book/engine/build.py skills/study-book/engine/example-book --check
+      - run: python3 skills/audit-council/scripts/coverage.py selftest
+      - run: python3 skills/model-chooser/tests/test_choose_model.py
+      - run: python3 skills/perf-profiling/scripts/detect.py selftest
+      - run: python3 skills/stack-catalog/scripts/test_changes.py
+      - run: python3 skills/t3-provider-sync/tests/test_sync.py
+      - run: bash skills/remote-verify/tests/test-remote-verify.sh
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q beautifulsoup4 markdownify
+          "$RUNNER_TEMP/venv/bin/python" skills/web-to-markdown/tests/test_to_markdown.py

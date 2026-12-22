@@ -35,4 +35,3 @@ The `avdslim` skill needs the CLI: `brew tap kdbhalala/avdslim https://github.co
 
 The CV skills need `pip install reportlab pillow markdownify beautifulsoup4`; user data (`master-profile.md`, `output/`) lives in the user's own CV folder, never in this repo.
 
-`tools/` holds maintainer scripts (not part of the skills).
