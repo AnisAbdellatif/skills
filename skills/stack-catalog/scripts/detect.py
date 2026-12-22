@@ -74,7 +74,7 @@ for tech, pinned in sorted(found.items()):
     top = max((c["since"] for c in ch), key=changes.ver)
     von = max(c["verified_on"] for c in ch)
     age = (date.today() - date.fromisoformat(von)).days
-    known = pinned != "?"
+    known = bool(re.search(r"\d", pinned))  # not "?", "latest" or "*"
     if known and floor and changes.ver(pinned) < changes.ver(floor): st = f"below-floor (notes start at {floor}; extend history backwards)"
     elif age > STALE_DAYS or (known and changes.ver(pinned)[0] > changes.ver(top)[0]): st = "stale"
     else: st = "ok"
