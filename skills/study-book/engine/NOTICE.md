@@ -1,10 +1,17 @@
 # Vendored engine
 
-`template.html`, `build.py`, `check_book.py`, `example-book/` and `../references/engine-*.md` come from
-https://github.com/atharva557/teach-me-everything (commit 860e704, MIT, see `LICENSE-teach-me-everything`).
+`template.html`, `build.py`, `check_book.py`, `example-book/`, `../references/engine-*.md` and `../references/subjects.md` come from
+https://github.com/atharva557/teach-me-everything (commit 860e704, MIT, see `LICENSE-teach-me-everything`). `../references/intake.md` is adapted from its `intake.md`.
 
-Local change: `build.py` finds `template.html` next to itself. Nothing else is modified.
+Ours: `looks.css` (all looks except the base tokens), `modes.js` (looks, icons, study modes, search, backup, shortcuts), `test_looks.py`.
 
-Audit notes (read, not run):
-- The built HTML loads KaTeX from cdn.jsdelivr.net unless `build.py --offline <katex dist>` is given.
+Local changes, for re-syncing:
+- `build.py`: finds its files next to itself, inlines `looks.css` and `modes.js` into the template, knows six looks; asks for ELI5 text only when the book offers that level; `--offline` books load no web fonts.
+- `check_book.py`: `--browser PATH`; also tries every look and study mode, and measures text contrast in every look, light and dark.
+- `template.html`: two placeholders (`/*__LOOKS_CSS__*/`, `/*__MODES_JS__*/`) replace its look CSS and `LOOKS`; the duplicated `prefers-color-scheme` blocks are gone because JS always sets `data-theme`; every block has an anchor id; a link inside the open chapter scrolls instead of rebuilding it; chapter outline in the contents; icons instead of emoji; search button; printing always uses the light theme; small drawings are not enlarged past 1.3 times their size; `http` code is not coloured as a program; darker string and number colours.
+- `subjects.md`: one file name.
+
+Audit notes:
+- A default build loads KaTeX from cdn.jsdelivr.net and fonts from fonts.googleapis.com. `build.py --offline <katex dist>` makes neither request; text then uses system fonts.
 - `template.html` evaluates `calc`/`plot` expressions with `new Function` (restricted math scope). Only build books whose content you wrote or reviewed.
+- Listen uses the browser's own speech voices; some browsers run those voices online.

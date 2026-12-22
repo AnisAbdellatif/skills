@@ -1,6 +1,6 @@
 # Content schema
 
-Everything the engine shows comes from JSON. This file lists every field. `examples/algorithms-basics/` uses nearly all of them.
+Everything the engine shows comes from JSON. This file lists every field. `engine/example-book/` uses nearly all of them.
 
 ## Contents
 1. Inline markup (used in every text field)
@@ -46,7 +46,7 @@ In JSON every backslash is doubled: `"$\\frac{a}{b}$"`. Writing the JSON from Py
     "subject": "Computer Science", "audience": "2nd-year B.Tech",
     "language": "en",
     "basedOn": "material",               // "material" or "topic"
-    "look": "modern",                    // "modern" (default), "notebook" or "library"; readers can switch in Settings
+    "look": "modern",                    // "modern" (default), "notebook", "library", "reader", "manual" or "contrast" (see intake.md); readers can switch in Settings
     "purpose": "course",                 // "exam", "course", "interest" or "work" (missing = "exam"); sets the voice and the engine's wording
     "intro": "Optional paragraph on the home page (markup allowed).",
     "disclaimer": "Generated with AI from the sources listed. Check anything important against your course material.",
@@ -108,7 +108,7 @@ Every block may have `id` (an anchor for links), `only` (list of levels to show 
 | `table` | `head`, `rows`, `caption`, `label` | Cells accept markup. |
 | `svg` | `svg` (inline SVG string), `caption` | Static diagram. Use `currentColor` and CSS variables such as `var(--accent)` and `var(--ink)` so it works in dark mode. Give it a `viewBox` and no fixed width, and design it for a 340 px phone column: text scales with the drawing, so keep the viewBox about 340 units wide with labels of `font-size` 12 or more (or use a tall, vertical layout). |
 | `details` | `summary`, `blocks` | Collapsible "Go deeper" section. |
-| `widget` | `widget`, `props`, `title`, `caption` | An interactive. See `widgets.md`. |
+| `widget` | `widget`, `props`, `title`, `caption` | An interactive. See `engine-widgets.md`. |
 
 Example `text` block with levels:
 

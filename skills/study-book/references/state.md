@@ -1,8 +1,12 @@
 # State files (`<book>/.study/`)
 
-- `coverage.json`: `{"sections": {"<source section>": "<topic-id>" | "skipped: <reason>"}, "topics": ["id", ...]}`
-- `progress.json`: `{"topics": {"<id>": {"status": "todo|taught|practiced|mastered", "assisted": 0, "independent": 0, "transfer": false, "delayed": false, "hints": 0, "rounds": 0}}, "last": "<iso date>"}`
-- `cards.json`: `{"<card-id>": {"box": 1-5, "due": "YYYY-MM-DD", "reps": n, "lapses": n}}` (Leitner boxes 1,2,4,8,16 days)
+Written only by `scripts/study_state.py`, except `coverage.json` and `unknowns.md`, which you write.
+
+- `coverage.json`: `{"sections": {"<source section>": "<topic id>" | "skipped: <reason>"}}`. The id is the topic's JSON `id`, not its file name.
+- `progress.json`: per topic, what was logged: `taught`, `assisted` and `independent` (counts), `transfer`, `delayed`, `hints`, `rounds`, `quiz` (from an import). The status is derived: todo → taught → practiced (any success) → mastered (independent, plus a delayed check on a later day; `log delayed` refuses the same day).
+- `cards.json`: `{"<topic id>:<index>": {"box": 0-6, "due": "YYYY-MM-DD", "reps": n, "lapses": n}}`. Same ids and boxes (0, 1, 2, 4, 8, 16, 32 days) as the flashcards in the book. A card without an entry is new and due. Add new cards at the end of a topic's list: inserting or reordering shifts the ids.
 - `unknowns.md`: claims not verified; never ship them as fact.
 
-`scripts/study_state.py` is the only writer. A file that fails to parse is "blocked": report it and ask the user to restore; do not recreate over it.
+**Book and tutor in step:** progress made in the browser stays there until the learner saves it (Settings → Your progress → Save to a file) and you run `import`. The newer review of a card wins. Finished chapters count as taught, never as more.
+
+A file that does not parse is blocked: report it and ask the user to restore it; do not recreate over it.

@@ -2,7 +2,7 @@
 """Smoke-test a built study book in a headless browser (needs Playwright).
 
 Usage:
-  python check_book.py path/to/index.html [--shots DIR] [--quick]
+  python check_book.py path/to/index.html [--shots DIR] [--quick] [--browser PATH]
 
 Opens every page (home, each topic at every level, flashcards, practice, test, glance sheet,
 patterns, sources) at a desktop and a phone size and reports:
@@ -10,12 +10,16 @@ patterns, sources) at a desktop and a phone size and reports:
   - interactives that failed to load, and stepper input errors
   - pages wider than the phone screen (sideways scrolling)
   - diagram text that shrinks below 11px on a phone
+  - text with too little contrast, in every look, light and dark (desktop pass)
   - math that did not render (only when KaTeX could load)
-It also starts a test, answers a question, submits, and checks the results page.
+It also starts a test, answers a question, submits, and checks the results page. Then it tries
+every look with every study mode (step by step, skim, focus, search) in the first chapter.
 With --shots it saves screenshots so you can look at them with an image viewer.
 Exit code 1 if anything is broken.
 """
 import argparse, os, pathlib, re, shutil, sys
+
+from build import LOOKS
 
 try:
     from playwright.sync_api import sync_playwright
@@ -24,7 +28,57 @@ except ImportError:
     sys.exit(2)
 
 
-def launch(p):
+# in the first chapter: steps show one part each and reach the last, skim hides text, search opens a result, Esc leaves focus
+MODES = '''async () => {
+  const out = [], $ = s => document.querySelector(s), wait = () => new Promise(r => setTimeout(r, 60));
+  const key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+  const mode = v => $('.tools [data-v=' + v + ']').click(), size = () => $('main').innerText.length, where = () => $('#stepDock .where').textContent;
+  mode('read'); const all = size();
+  mode('step'); const n = +where().split(' of ')[1];
+  while (!$('#stepBack').disabled) $('#stepBack').click();
+  for (let i = 1; i <= n; i++) {
+    if (!where().startsWith('Part ' + i + ' ')) { out.push('step by step is stuck before part ' + i); break; }
+    if (n > 1 && size() >= all) out.push('step by step: part ' + i + ' shows the whole chapter');
+    if (i < n) key('ArrowRight');
+  }
+  mode('skim'); if (size() > all) out.push('skim shows more than the chapter');
+  mode('read'); if ($('.off') || size() !== all) out.push('Read does not bring everything back');
+  key('f'); if (getComputedStyle($('.top')).display !== 'none') out.push('focus mode does not start');
+  key('Escape'); if (document.body.classList.contains('focus')) out.push('Esc does not leave focus mode');
+  key('/'); const q = $('.find input'); q.value = StudyBook.book.topics[0].title.split(' ')[0]; q.dispatchEvent(new Event('input'));
+  if (!$('.find li a')) out.push('search does not find the first chapter by its title');
+  else { q.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); await wait(); if ($('.find')) out.push('search does not close'); }
+  return out; }'''
+
+
+# text on its nearest background colour, in every look and theme; labels drawn on a border (.fcf .side) cannot be judged this way
+CONTRAST = '''looks => {
+  const c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}), root = document.documentElement, was = [root.dataset.look, root.dataset.theme], out = {};
+  const rgba = s => { c.clearRect(0, 0, 1, 1); c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = a => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]); };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const still = document.createElement('style'); still.textContent = '*{transition:none!important}'; document.head.append(still);
+  const texts = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) if (w.currentNode.data.trim()) texts.add(w.currentNode.parentElement);
+  for (const look of looks) for (const theme of ['light', 'dark']) {
+    root.dataset.look = look; root.dataset.theme = theme;
+    for (const e of texts) {
+      const st = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (!r.width || st.visibility === 'hidden' || e.closest('svg,.katex,:disabled,.fcf .side')) continue;
+      let faded = false, bg = [255, 255, 255, 1]; const layers = [];
+      for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p), b = rgba(s.backgroundColor); faded = faded || +s.opacity < 1; if (b[3]) layers.push(b); if (b[3] === 1) break; }
+      if (faded) continue;
+      layers.reverse().forEach(b => { bg = over(b, bg); });
+      const a = lum(over(rgba(st.color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(st.fontSize);
+      if (k < (px >= 24 || px >= 18.66 && +st.fontWeight >= 700 ? 3 : 4.5)) out[look + ' ' + theme + ': hard to read (' + k.toFixed(1) + ':1): ' + e.tagName.toLowerCase() + ' "' + e.textContent.trim().slice(0, 40) + '"'] = 1;
+    }
+  }
+  [root.dataset.look, root.dataset.theme] = was; still.remove(); return Object.keys(out); }'''
+
+
+def launch(p, exe=None):
+    if exe:
+        return p.chromium.launch(executable_path=exe)
     try:
         return p.chromium.launch()
     except Exception:
@@ -40,7 +94,8 @@ def main():
     ap.add_argument('html')
     ap.add_argument('--shots', help='folder for screenshots')
     ap.add_argument('--quick', action='store_true', help='only the simple level and fewer pages')
-    a = ap.parse_args()
+    ap.add_argument('--browser', help='path of the Chrome or Chromium to use')
+    a =ap.parse_args()
     if not os.path.isfile(a.html):
         print(f'No file at {a.html}. Build the book first: python build.py BOOK_DIR')
         sys.exit(2)
@@ -49,7 +104,7 @@ def main():
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
     with sync_playwright() as p:
-        br = launch(p)
+        br = launch(p, a.browser)
         for label, vp in (('desktop', {'width': 1280, 'height': 900}), ('phone', {'width': 390, 'height': 844})):
             ctx = br.new_context(viewport=vp, device_scale_factor=1)
             page = ctx.new_page()
@@ -83,6 +138,8 @@ def main():
                         if (innerWidth < 500) { let n = 0, min = 99; document.querySelectorAll('main svg text').forEach(e => { const sv = e.ownerSVGElement, vb = sv.viewBox && sv.viewBox.baseVal, w = sv.getBoundingClientRect().width; if (!w || !e.getBBox().width) return; const px = parseFloat(getComputedStyle(e).fontSize) * (vb && vb.width ? w / vb.width : 1); if (px < 11) { n++; min = Math.min(min, px); } }); if (n) out.push(n + ' diagram label(s) are smaller than 11px on a phone (smallest ' + min.toFixed(1) + 'px). Redesign the diagram for a 340px width or stack it vertically on narrow screens.'); }
                         if (window.katex) { const raw = document.querySelectorAll('.m.raw').length; if (raw) out.push(raw + ' formula(s) failed to render; check the TeX'); }
                         return out; }''')
+                    if label == 'desktop':
+                        bad += page.evaluate(CONTRAST, list(LOOKS))
                     for b in bad + logs:
                         problems.append(f'{where}: {b}')
                     if a.shots and (li == 0 or label == 'phone'):
@@ -112,6 +169,14 @@ def main():
                     page.screenshot(path=os.path.join(a.shots, f'{label}-test-results.png'), full_page=True)
             for b in logs:
                 problems.append(f'[{label}] test mode: {b}')
+            for look in LOOKS if info['topics'] else ():
+                logs.clear()
+                page.goto(url + '#t-' + info['topics'][0])
+                page.evaluate("l => { const b = document.querySelector('#setBtn'); b.click(); document.querySelector('.looks [data-k=' + l + ']').click(); b.click(); }", look)
+                page.wait_for_timeout(250)
+                wide = page.evaluate('() => document.documentElement.scrollWidth > innerWidth + 2')
+                for b in (['page is wider than the screen'] if wide else []) + page.evaluate(MODES) + logs:
+                    problems.append(f'[{label}] look {look}: {b}')
             ctx.close()
         br.close()
     if not info['katex']:

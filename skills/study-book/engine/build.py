@@ -16,7 +16,6 @@ and prints errors and warnings. It exits with code 1 when there are errors.
 import argparse, base64, json, os, re, subprocess, sys, shutil, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE = os.path.join(HERE, 'template.html')
 KATEX_VER = '0.19.1'
 BUILTIN_WIDGETS = {'plot', 'calc', 'stepper'}
 BUILTIN_VIEWS = {'bars', 'cells', 'tree', 'graph', 'text'}
@@ -28,7 +27,7 @@ HAND_NUM = re.compile(r'^\s*(\d+(\.\d+)+\.?\s|\d+[.):]\s|(chapter|topic|unit|sec
 HAND_FIG = re.compile(r'^\s*(fig(ure)?\.?\s*\d|table\s+\d)', re.I)
 HAND_EX = re.compile(r'^\s*(example|ex\.)\s*\d', re.I)
 PURPOSES = ('exam', 'course', 'interest', 'work')
-LOOKS = ('modern', 'notebook', 'library')
+LOOKS = ('modern', 'notebook', 'library', 'reader', 'manual', 'contrast')
 BLOCKS = {'text', 'heading', 'math', 'code', 'callout', 'steps', 'list', 'table', 'svg', 'figure', 'details', 'widget'}
 
 errors, warnings = [], []
@@ -344,7 +343,7 @@ def validate(book, widgets, lenient):
             else: check_tex(f'{tw}.formulas[{k}]', f['tex'])
         check_strings({k: v for k, v in t.items() if k not in ('quiz',)}, tw)
         check_strings(t.get('quiz') or [], tw + '.quiz')
-        if feats['levels']:
+        if feats['levels'] and 'eli5' in (book.get('levels') or ['eli5']):
             n_e = sum(1 for b in t.get('blocks') or [] if b.get('eli5') is not None)
             if n_e == 0 and not any(b.get('kind') == 'eli5' for b in t.get('blocks') or []):
                 warn(tw, 'levels are on but no block has an "eli5" version')
@@ -405,7 +404,9 @@ def search_text(book):
 
 
 def build(book, widgets, out, offline):
-    tpl = open(TEMPLATE, encoding='utf-8').read()
+    part = lambda name: open(os.path.join(HERE, name), encoding='utf-8').read()
+    tpl = (part('template.html').replace('/*__LOOKS_CSS__*/', part('looks.css'), 1)
+           .replace('/*__MODES_JS__*/', part('modes.js').replace('__WEBFONTS__', 'false' if offline else 'true', 1), 1))
     meta = book.get('meta') or {}
     data = json.dumps(book, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     def attr(s): return (str(s).replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;'))
