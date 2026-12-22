@@ -360,13 +360,13 @@ def choose_model_from_available(
                 f"Selected highest available tier (Tier {closest_tier}) and maximized reasoning effort."
             )
         else:
-            # Wanted lower tier, only higher available: pick lowest available and lower reasoning effort
-            closest_tier = min(available_tiers)
+            # Go up to the next available tier, never down, and lower reasoning effort
+            closest_tier = min(t for t in available_tiers if t > target_tier)
             selected_entry = tier_map[closest_tier][0]
             selected_entry["default_effort"] = "low"
             rationale_note = (
                 f"Target Tier {target_tier} is not available at this instance. "
-                f"Selected lowest available tier (Tier {closest_tier}) with Low reasoning effort to minimize token cost."
+                f"Selected the next available tier above it (Tier {closest_tier}) with Low reasoning effort to minimize token cost."
             )
 
     selected_model = selected_entry["id"]
